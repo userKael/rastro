@@ -77,3 +77,21 @@ Multiple direct prerequisites target `base` and wait until all are satisfied.
 Reject missing, duplicate or cyclic edges
 complete publication preview
 Create a card only on verified absence.
+A failing H5 means not understood: return the story to the person with what is missing
+Too big is a different failure, with a different exit
+#### Size: one system, one deliverable
+Two assertions that hold apart from each other are two deliverables.
+only adapts the consumer of a contract this item changes does not count as a second system
+#### Too big: cut along a SPIDR axis
+A size failure means too big, not misunderstood. The exit is a cut, never a return to the person.
+| Spike |
+| Paths |
+| Interfaces |
+| Data |
+| Rules |
+Show the candidate axes at the gate
+Size: kept whole
+make S-01 the thin path
+Task 1 is the thin path of its plan
+| Size | <1 system, 1 deliverable / TOO BIG:
+the size check passes

@@ -172,7 +172,7 @@ A profile is a markdown file that replaces a default of one skill. Put it at `.r
 | Skill | What a profile can replace |
 |---|---|
 | `design-doc` | the section template, the rule for splitting a document |
-| `breakdown` | the story and subtask rulers, the format of the subtask summary |
+| `breakdown` | the story and subtask rulers, the format of the subtask summary; a story rule with its own size item replaces the count of systems and deliverables, while a size failure is still cut, never returned |
 | `reconcile` | the threshold of the size signal |
 | `deliver` | the sections of the PR description |
 | every skill | `## Additional checks`: extra checks, each with the step where it runs, what it verifies and whether it is a gate or an observation |
