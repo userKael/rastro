@@ -222,6 +222,27 @@ test_tool_names() {
   [ "$STATUS" -eq 0 ] || _assert_fail "skills/ names a tool product or stack (check-tool-names exit $STATUS)" "$OUT" "$ERR"
 }
 
+# Gate anatomy caps a gate's state table at 6 rows. Checked on the skills whose
+# gate carries the slicing ruler, where a new row tempts the most.
+GATE_ROW_SKILLS=(breakdown)
+
+test_gate_state_rows() {
+  local skill file entry
+  for skill in "${GATE_ROW_SKILLS[@]}"; do
+    file="$root/skills/$skill/SKILL.md"
+    [ -f "$file" ] || continue
+    while IFS= read -r entry; do
+      _assert_fail "skills/$skill/SKILL.md: gate state table has more than 6 rows" "$entry"
+    done < <(awk '
+      /^\*\*Gate —/ { gate = FNR; armed = 1; table = 0; n = 0; next }
+      armed && /^\| \| \|$/ { table = 1; n = -1; next }
+      armed && table && /^\|/ { n++; next }
+      armed && table { if (n > 6) print "gate at line " gate ": " n " rows"; armed = 0; table = 0 }
+    ' "$file")
+  done
+}
+
 test_skills
 test_tool_names
+test_gate_state_rows
 finish
