@@ -126,8 +126,8 @@ test_configure_states_defaults_and_env_example() {
   [ -f "$readme" ] || return 0
   need_in_section 'Configure' 'A key left out takes that default'
   need_in_section 'Configure' 'An explicit empty list, `[]`, stays empty.'
-  need_in_section 'Configure' 'The default pattern `.env*` also refuses `.env.example`.'
-  need_in_section 'Configure' 'Negation is not supported'
+  need_in_section 'Configure' 'lets `.env.example` through'
+  need_in_section 'Configure' 'A pattern that starts with `!` re-allows'
 }
 
 test_adapter_section_points_to_the_contract() {

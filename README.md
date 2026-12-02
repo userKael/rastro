@@ -157,7 +157,7 @@ Required: `project.name`, `project.languages.human`, `tracker.kind`, `tracker.ke
 
 `verify.requires` declares what the verify commands need from the machine: `bin:ffmpeg`, `env:DATABASE_URL`, `file:.env`, `tcp:localhost:5432`. The doctor reports each missing entry at session start, and `run-verify` stops in CI before any command runs. Neither executes anything to check: a test that skips because a tool is missing, or a red that comes from the environment, would otherwise read as a result about the code.
 
-The default pattern `.env*` also refuses `.env.example`. Negation is not supported: to commit `.env.example`, list exact names in `conventions.forbidden_paths` instead, such as `[.env, .env.local, "*.bak"]`.
+The default `conventions.forbidden_paths` is `[.env*, "!.env.example", "*.bak"]`: it refuses `.env*` but lets `.env.example` through. A pattern that starts with `!` re-allows what an earlier pattern refused, and the last matching pattern wins. Quote negations in the inline list.
 
 `tracker.kind` chooses where cards are published. `tracker.site` can select a Jira site when an account has several; `tracker.project` selects a GitHub Project when using that adapter. With no site configured, setup or breakdown resolves the only accessible site or asks when the choice is ambiguous. `conventions.layout` optionally names a tracked, repository-relative guide; setup can draft `.rastro/layout.md` from observed code and `templates/layout-guide.md`. The guide informs design, breakdown and audit without imposing a framework-specific folder tree on other repositories. These keys do not change the per-run gate mode.
 

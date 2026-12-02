@@ -106,8 +106,9 @@ conventions:
   # Whether commits end with a Co-Authored-By trailer naming the model.
   co_author_trailer: true
   # Path globs the pre-commit hook refuses to commit; workspace is always included.
-  # .env* also refuses .env.example. Negation is not supported: to commit .env.example, list exact names instead, as in [.env, .env.local, "*.bak"].
-  forbidden_paths: [.env*, "*.bak"]
+  # A pattern starting with ! re-allows what an earlier pattern refused; the last match wins.
+  # The default refuses .env* but allows .env.example. Quote negations in the list.
+  forbidden_paths: [.env*, "!.env.example", "*.bak"]
 
 # Folder for agent working files; gitignored and never committed.
 workspace: .agent/

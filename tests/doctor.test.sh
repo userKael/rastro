@@ -547,6 +547,14 @@ test_doctor_without_config() {
   assert_eq "rastro doctor: no .rastro/config.yml found. Run the setup skill, or rastro:init in a directory with no source code." "$OUT" "no config: single line"
   assert_eq "" "$ERR" "no config: silent stderr"
 }
+test_doctor_silent_outside_git_work_tree() {
+  local dir="$RASTRO_TEST_TMP/scratch"
+  mkdir -p "$dir"
+  run_doctor "$dir"
+  assert_status 0 "not a git repo: status"
+  assert_eq "" "$OUT" "not a git repo: silent stdout"
+  assert_eq "" "$ERR" "not a git repo: silent stderr"
+}
 test_doctor_ok() {
   local repo
   repo=$(new_repo doctor-ok)
@@ -1241,4 +1249,5 @@ test_doctor_boundary_security_retired_skipped
 test_doctor_boundary_types_not_a_layer
 test_doctor_boundary_types_without_layers
 test_doctor_boundary_types_block_list
+test_doctor_silent_outside_git_work_tree
 finish
