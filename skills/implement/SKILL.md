@@ -282,7 +282,30 @@ The handoff of this skill replaces the branch-finishing step of `superpowers:sub
 | Real verification | <n> tasks run it, <k> end `NOT VERIFIED`, <m> `none` |
 | Execution | <subagents or inline>, because <criterion> |
 
-Ask with the structured question tool, recommended option first: execute as announced, switch between inline and subagents, or adjust the plan. Without that tool, end the turn with the question.
+Ask with the structured question tool, recommended option first: execute as announced, switch between inline and subagents, **Skeleton first**, or adjust the plan. Without that tool, end the turn with the question.
+
+### Approved skeleton (optional)
+
+A plan is text, and a long plan hides its design. A skeleton shows the design as code a person reads in one sitting: the files the plan creates, the signatures, types and wiring it adds, and one test per scenario, named after it and failing. No behavior.
+
+It is optional and chosen per item: the person asks for it when starting the item, or picks **Skeleton first** at the plan gate. No config key turns it on or off, and a continuous run never chooses it on its own. When the plan creates `new` components in two or more layers, offer it in a note below the plan gate's table.
+
+1. Write the skeleton in the working tree of the implementation branch, from the plan's **Files** and **Interfaces** blocks. Do not commit it: its tests fail by design, and the branch holds only verified commits.
+2. Run the skeleton's tests and see each fail for missing behavior, never for a compile or import error.
+3. Raise the gate below.
+
+**Gate — skeleton for <id>: does this shape hold?** Class: fork. Mode: decision. State:
+
+| | |
+|---|---|
+| Files | <n> new, <k> changed |
+| Signatures | <n> added, <k> changed |
+| Tests | <n>, each failing for missing behavior |
+| Size | <n> lines, from `git diff --stat` and the new files |
+
+Ask with the structured question tool, recommended option first: run the tasks on this skeleton, adjust the skeleton, or drop it and execute the plan as written. On adjust, the gate runs again. On drop, remove the skeleton's new files and restore the changed ones before the first task.
+
+Once approved, the tasks fill the skeleton in plan order. A task's scenarios are already failing tests, so its first step runs them instead of writing them. A task commits the skeleton files it fills, with explicit paths. A change to an approved signature is a discovered constraint and goes through its gate.
 
 ### Inline execution
 

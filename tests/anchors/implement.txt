@@ -126,3 +126,10 @@ It does not replace the final whole-branch review of `superpowers:subagent-drive
 Whole-branch review: <reviewer>, <target>...<sha7>, <n> findings: <k> fixed, <m> recorded
 This review is a check, not a gate, and not the review of the PR
 | Approve the change for merge | the review port, and a human always |
+### Approved skeleton (optional)
+It is optional and chosen per item
+No config key turns it on or off, and a continuous run never chooses it on its own.
+Do not commit it: its tests fail by design
+does this shape hold?** Class: fork. Mode: decision.
+A change to an approved signature is a discovered constraint
+**Skeleton first**
