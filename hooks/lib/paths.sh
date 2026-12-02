@@ -46,6 +46,25 @@ rastro_path_matches() {
   done
 }
 
+# rastro_relative_to_root ROOT PATH: prints PATH relative to ROOT. PATH may be
+# absolute, in Windows drive form, or already relative. Status 1 when it is
+# outside ROOT.
+rastro_relative_to_root() {
+  local root=${1//\\//} path=${2//\\//} rel=""
+  [[ $root =~ ^([A-Za-z]):/(.*)$ ]] && root=/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}
+  [[ $path =~ ^([A-Za-z]):/(.*)$ ]] && path=/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}
+  root=${root%/}
+  shopt -s nocasematch
+  case $path in
+    "$root"/*) rel=${path:${#root}+1} ;;
+    /*) ;;
+    *) rel=${path#./} ;;
+  esac
+  shopt -u nocasematch
+  [ -n "$rel" ] || return 1
+  printf '%s' "$rel"
+}
+
 rastro_glob_match() {
   local glob=${2//'**/'/*}
   [[ $1 == $glob ]]

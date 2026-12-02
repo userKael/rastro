@@ -228,7 +228,7 @@ An item that fails and cannot be resolved becomes a line in Open questions. It i
 
 Stop before publishing. The gate follows `## Gate anatomy` in the rastro block of `AGENTS.md` (template: `${CLAUDE_PLUGIN_ROOT}/templates/agents-md-block.md`). Print the title, then the state only:
 
-**Gate — design doc of <slug> ready: publish it?** Class: fork. Mode: team.
+**Gate — design doc of <slug> ready: publish it?** Class: fork. Mode: team. Closes: human.
 
 ```markdown
 | | |

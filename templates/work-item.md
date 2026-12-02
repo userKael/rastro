@@ -75,10 +75,10 @@ Assertion: <the sentence the observer will be able to say>
 
 ### Decisions to close with the team
 
-| D-n | Decision | Executor | Decided |
-|---|---|---|---|
-| D-1 | <question and recommendation> | agent | Decided (<YYYY-MM-DD>): <option chosen> |
-| D-2 | <what has to happen, in one line> | human | Decided (<YYYY-MM-DD>): <who runs it, when and where; pending until the human says> |
+| D-n | Decision | Way | Executor | Decided |
+|---|---|---|---|---|
+| D-1 | <question and recommendation> | two-way | agent | Decided (<YYYY-MM-DD>): <option chosen>. By: <author> |
+| D-2 | <what has to happen, in one line> | one-way | human | Decided (<YYYY-MM-DD>): <who runs it, when and where; pending until the human says>. By: human, <name> |
 
 #### D-2 — human execution
 

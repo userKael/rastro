@@ -12,6 +12,16 @@
 - `design-doc` collects three more sources while grounding, and checks them before its gate: a visual source any agent can open, the framework limits on the changed path, and the state of the existing data.
 - `reconcile` learns the state of the existing data on the changed path, asking when the domain-state port cannot say, and never assumes an empty store. It warns at its gate when the working tree has uncommitted changes in the declared scope, which the reconciliation ignores.
 
+### Gates with an author, protected tests
+
+- Every gate title declares who closes it, after its mode: `Closes: human.` for a decision or team gate, `Closes: human or coordinator.` for a confirmation gate. A subagent or worker never closes a gate, and delegating a run does not let an agent close a human gate. The skills test refuses a gate without a closer.
+- Every recorded answer names its author with `By: human, <name>.` or `By: agent, <role>, <model>.`: the `Decided` lines of a reconciliation, the decisions table of an item, the lines of `rulings.md` and the plan gate. The PR gains a `Decided by` column in closed decisions and a `By` column in agent rulings; an answer without an author is shown as `NOT VERIFIED`, never as the person's.
+- Each `D-n` is marked `Way: one-way` (costly to reverse) or `Way: two-way`. Each one-way decision is a row of its own that only the person's answer closes; two-way decisions share one row, and in a continuous run the coordinator closes them as recommended, as their author.
+- New config key `verify.test_globs`: the path patterns of test files, fixtures and mocks, with a default that covers common stacks; empty keeps the default. A file that matches and exists on `project.base_branch` changes only after a `VERDICT` block in the item's `rulings.md` names it on its `I will edit:` line. A new test is free.
+- Behavior change: a new Claude Code hook, `protect-tests.sh` (PreToolUse on Write, Edit and MultiEdit), denies an edit to an existing test without that verdict, and `pre-commit` refuses a staged change, deletion or rename of one, for every agent and for people. `deliver` lists each verdict in the PR.
+- Behavior change: every change to a golden path file, an extension, a move to an automated check and a maintenance edit included, goes through the golden-path review gate, which the person closes even in a continuous run. `pre-commit` refuses a golden path file until `rulings.md` records the person's answer as `- Golden path \`<path>\` <version>, implement: <answer>. By: human, <name>.` With subagents, the draft stays uncommitted until that gate.
+- Installed projects get the new `pre-commit` and `hooks/lib/protect.sh` when `setup` runs again.
+
 ## 0.3.0
 
 Every claim now carries proof, the verify commands declare what they need from the machine, and work can be split into dependency-aware slices run in parallel. 0.2.0 was published twice with different content; from this release on, a test keeps this changelog and the plugin version in step.

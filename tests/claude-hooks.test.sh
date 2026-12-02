@@ -534,6 +534,120 @@ test_stop_unsupported_list_fails_closed() {
   assert_status 2 "block list in source_globs: status"
   assert_contains "$ERR" "unsupported list form" "block list in source_globs: says why"
 }
+protect_repo() {
+  local repo
+  repo=$(new_repo) || return 1
+  put "$repo" tests/a.test.ts "expect(1)"
+  put "$repo" src/b.ts "export const b = 1"
+  git -C "$repo" add -- tests/a.test.ts src/b.ts
+  git -C "$repo" commit -q -m "base"
+  git -C "$repo" checkout -q -b feat/W-1-x
+  printf '%s\n' "$repo"
+}
+write_verdict() {
+  mkdir -p "$1/.agent/$2"
+  printf '%s\n' "$3" >>"$1/.agent/$2/rulings.md"
+}
+test_protect_denies_existing_test_without_verdict() {
+  local repo
+  repo=$(protect_repo)
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/tests/a.test.ts")"
+  assert_status 2 "existing test without a verdict: status"
+  assert_contains "$ERR" "tests/a.test.ts is an existing test" "existing test without a verdict: names the file"
+  assert_contains "$ERR" "VERDICT — tests/a.test.ts::<case name>" "existing test without a verdict: gives the block"
+  assert_contains "$ERR" "I will edit: tests/a.test.ts" "existing test without a verdict: gives the edit line"
+  assert_contains "$ERR" ".agent/<item id>/rulings.md" "existing test without a verdict: says where to write it"
+  assert_contains "$ERR" "verify.test_globs" "existing test without a verdict: names the key"
+  run_hook "$repo" protect-tests.sh '{"tool_input":{"file_path":"tests/a.test.ts"}}'
+  assert_status 2 "existing test given as a relative path: status"
+}
+test_protect_allows_with_verdict() {
+  local repo
+  repo=$(protect_repo)
+  write_verdict "$repo" W-1 $'```\nVERDICT — tests/a.test.ts::adds\nWrong artifact: test\nWhy: the rule changed, src/b.ts:1\nI will edit: `tests/a.test.ts`, src/b.ts\n```'
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/tests/a.test.ts")"
+  assert_status 0 "verdict names the file: status"
+  assert_eq "" "$OUT$ERR" "verdict names the file: silent"
+}
+test_protect_verdict_must_name_the_file() {
+  local repo
+  repo=$(protect_repo)
+  write_verdict "$repo" W-1 $'VERDICT — tests/a.test.ts::adds\nWrong artifact: code\nWhy: src/b.ts:1 drops the field\nI will edit: src/b.ts'
+  write_verdict "$repo" W-2 $'- Ruling: tests/a.test.ts looked flaky\nI will edit: tests/a.test.ts'
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/tests/a.test.ts")"
+  assert_status 2 "verdict that edits only the code, and an edit line outside a verdict: status"
+  put "$repo" .agent/W-3/notes.md $'VERDICT — tests/a.test.ts::adds\nI will edit: tests/a.test.ts'
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/tests/a.test.ts")"
+  assert_status 2 "verdict outside rulings.md: status"
+  write_verdict "$repo" W-4 $'VERDICT — tests/a.test.ts::adds\nI will edit: tests/a.test.ts.bak'
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/tests/a.test.ts")"
+  assert_status 2 "verdict naming a longer path: status"
+}
+test_protect_allows_new_and_non_test_files() {
+  local repo
+  repo=$(protect_repo)
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/tests/new.test.ts")"
+  assert_status 0 "new test: status"
+  assert_eq "" "$OUT$ERR" "new test: silent"
+  put "$repo" tests/c.test.ts "x"
+  git -C "$repo" add -- tests/c.test.ts
+  git -C "$repo" commit -q -m "a test of this branch"
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/tests/c.test.ts")"
+  assert_status 0 "test created on this branch: status"
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/src/b.ts")"
+  assert_status 0 "existing source file: status"
+  assert_eq "" "$OUT$ERR" "existing source file: silent"
+  run_hook "$repo" protect-tests.sh "$(file_input "/elsewhere/tests/a.test.ts")"
+  assert_status 0 "file outside the project: status"
+  run_hook "$repo" protect-tests.sh '{"tool_input":{"command":"ls"}}'
+  assert_status 0 "no file_path: status"
+}
+test_protect_base_ref() {
+  local repo clone
+  repo=$(protect_repo)
+  write_config "$repo" $'project:\n  base_branch: trunk\nworkspace: .agent/'
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/tests/a.test.ts")"
+  assert_status 0 "base branch that does not resolve: status"
+  assert_eq "" "$OUT$ERR" "base branch that does not resolve: silent"
+  clone=$(mktemp -d "$RASTRO_TEST_TMP/clone.XXXXXX")
+  git clone -q -b main "$repo" "$clone/r"
+  git -C "$clone/r" checkout -q -b feat/W-2-y origin/main
+  git -C "$clone/r" branch -q -D main
+  write_config "$clone/r" $'workspace: .agent/'
+  run_hook "$clone/r" protect-tests.sh "$(file_input "$clone/r/tests/a.test.ts")"
+  assert_status 2 "only origin/main has the test: status"
+}
+test_protect_test_globs() {
+  local repo
+  repo=$(protect_repo)
+  put "$repo" spec/d_spec.rb "x"
+  put "$repo" pkg/e_test.go "x"
+  put "$repo" app/__tests__/f.js "x"
+  put "$repo" tests/fixtures/g.json "{}"
+  git -C "$repo" add -- spec/d_spec.rb pkg/e_test.go app/__tests__/f.js tests/fixtures/g.json
+  git -C "$repo" commit -q -m "more tests"
+  git -C "$repo" branch -q -f main HEAD
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/pkg/e_test.go")"
+  assert_status 2 "default globs: Go test"
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/app/__tests__/f.js")"
+  assert_status 2 "default globs: __tests__ folder"
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/tests/fixtures/g.json")"
+  assert_status 2 "default globs: a fixture under tests/"
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/spec/d_spec.rb")"
+  assert_status 0 "default globs: spec/ is not a test folder by default"
+  write_config "$repo" $'verify:\n  test_globs: [spec, "!spec/support/"]\nworkspace: .agent/'
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/spec/d_spec.rb")"
+  assert_status 2 "explicit globs: spec/ is protected"
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/tests/a.test.ts")"
+  assert_status 0 "explicit globs replace the default"
+  write_config "$repo" $'verify:\n  test_globs: []\nworkspace: .agent/'
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/tests/a.test.ts")"
+  assert_status 2 "empty globs use the default"
+  write_config "$repo" $'verify:\n  test_globs:\n    - tests\nworkspace: .agent/'
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/tests/a.test.ts")"
+  assert_status 2 "block list fails closed: status"
+  assert_contains "$ERR" "verify.test_globs" "block list fails closed: names the key"
+}
 test_claude_hooks_noop_without_config() {
   local repo
   repo=$(make_tmp_repo)
@@ -547,16 +661,20 @@ test_claude_hooks_noop_without_config() {
   run_hook "$repo" stop-check.sh "$STOP_IDLE"
   assert_status 0 "stop without config: status"
   assert_eq "" "$OUT$ERR" "stop without config: silent"
+  run_hook "$repo" protect-tests.sh "$(file_input "$repo/tests/a.test.ts")"
+  assert_status 0 "protect-tests without config: status"
+  assert_eq "" "$OUT$ERR" "protect-tests without config: silent"
 }
 test_hooks_json() {
   local file="$HOOKS/../hooks.json" script
   assert_eq 1 "$(grep -c '^  "hooks": {' "$file")" "top-level hooks key"
-  for script in guard-git lint-edited-file stop-check doctor; do
+  for script in guard-git protect-tests lint-edited-file stop-check doctor; do
     assert_contains "$(<"$file")" '${CLAUDE_PLUGIN_ROOT}/hooks/claude/'"$script.sh" "registers $script"
   done
   assert_contains "$(<"$file")" '"matcher": "Bash|PowerShell"' "guard matcher covers Bash and PowerShell"
-  assert_contains "$(<"$file")" '"matcher": "Write|Edit|MultiEdit"' "lint matcher"
-  for script in guard-git lint-edited-file stop-check; do
+  assert_contains "$(<"$file")" '"matcher": "Write|Edit|MultiEdit"' "lint and protect-tests matcher"
+  assert_eq 2 "$(grep -c '"matcher": "Write|Edit|MultiEdit"' "$file")" "the matcher serves PreToolUse and PostToolUse"
+  for script in guard-git protect-tests lint-edited-file stop-check; do
     assert_eq 1 "$([ -x "$HOOKS/$script.sh" ] && echo 1 || echo 0)" "$script.sh is executable"
   done
 }
@@ -579,6 +697,9 @@ test_stop_non_source_change_is_silent
 test_stop_tracked_modified_deleted_and_renamed; test_stop_lists_every_red_file; test_stop_outside_git_repo
 test_stop_without_lint_command_still_reminds; test_stop_missing_linter_is_not_red
 test_stop_unsupported_list_fails_closed
+test_protect_denies_existing_test_without_verdict; test_protect_allows_with_verdict
+test_protect_verdict_must_name_the_file; test_protect_allows_new_and_non_test_files
+test_protect_base_ref; test_protect_test_globs
 test_claude_hooks_noop_without_config
 test_hooks_json
 finish

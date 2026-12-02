@@ -42,7 +42,10 @@ is this the right context?** Class: fork. Mode: confirmation.
 or update its description?** Class: fork. Mode: confirmation.
 continue to <next id>?** Class: fork. Mode: confirmation.
 the top item is the parent, or the item itself when it has no parent
-each confirmation gate appended a line that starts with `- Continuous run,`
+each confirmation gate, and each two-way `D-n` the coordinator closed, appended a line that starts with `- Continuous run,`
+Write one row per `VERDICT` block
+never credited to the person
+from the `By:` of its record
 The gate of Step 9 gets no row: the open PR is its record.
 its option menu would stop the run at a confirmation
 (recommended in a continuous run)

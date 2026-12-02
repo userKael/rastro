@@ -90,7 +90,7 @@ Build the files in a temporary directory from `mktemp -d`, outside the repositor
 
 When no ADR is drafted and no `git init` is needed, skip the gate. There is nothing to approve.
 
-**Gate — decisions of <project.name>: do these ADRs hold, and do I write them?** Class: deliberation. Mode: decision. State:
+**Gate — decisions of <project.name>: do these ADRs hold, and do I write them?** Class: deliberation. Mode: decision. Closes: human. State:
 
 | | |
 |---|---|

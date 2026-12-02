@@ -68,6 +68,10 @@ verify:
   lint_file:
   # Path globs of source files; the Stop hook checks changed files that match.
   source_globs:
+  # Path patterns of test files, fixtures and mocks, in the syntax of conventions.forbidden_paths.
+  # A file that matches and exists on project.base_branch changes only after a written verdict names it:
+  # the agent hook denies the edit and pre-commit refuses the commit. A new test is free. Empty uses this default.
+  test_globs: [tests, test, __tests__, "*.test.*", "*.spec.*", "*_test.*", "test_*.py"]
   # What the verify commands need from the machine, inline: [bin:ffmpeg, env:DATABASE_URL, tcp:localhost:5432].
   # Each entry is bin:<name> (a bare name is a bin), env:<NAME>, file:<path> or tcp:<host>:<port>. The doctor
   # reports each missing one, and run-verify stops before any command runs. Nothing here is executed.
