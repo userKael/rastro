@@ -43,6 +43,8 @@ fi
 framework=${RASTRO_ROOT:-${CLAUDE_PLUGIN_ROOT:-$(dirname "$0")/../..}}
 
 cfg=$(rastro_config_path) || {
+  # Outside a git work tree this is not a project: say nothing.
+  git -C "$(rastro_root)" rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
   printf 'rastro doctor: no .rastro/config.yml found. Run the setup skill, or rastro:init in a directory with no source code.\n'
   exit 0
 }
