@@ -139,3 +139,5 @@ Do not commit it: its tests fail by design
 does this shape hold?** Class: fork. Mode: decision.
 A change to an approved signature is a discovered constraint
 **Skeleton first**
+Adding a case to an existing test file is free
+never write a verdict for a test that is not red to get an edit through

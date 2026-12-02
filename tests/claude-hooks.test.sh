@@ -648,6 +648,59 @@ test_protect_test_globs() {
   assert_status 2 "block list fails closed: status"
   assert_contains "$ERR" "verify.test_globs" "block list fails closed: names the key"
 }
+TEST_BODY=$'it("a", () => {\n  expect(1).toBe(1)\n})'
+additive_repo() {
+  local repo
+  repo=$(protect_repo) || return 1
+  put "$repo" tests/a.test.ts "$TEST_BODY"
+  git -C "$repo" add -- tests/a.test.ts
+  git -C "$repo" commit -q -m "a richer test"
+  git -C "$repo" branch -q -f main HEAD
+  printf '%s\n' "$repo"
+}
+edit_input() {
+  printf '{"tool_name":"Edit","tool_input":{"file_path":"%s","old_string":"%s","new_string":"%s"%s}}' \
+    "$(json_escape "$1")" "$(json_escape "$2")" "$(json_escape "$3")" "${4:+,\"replace_all\":$4}"
+}
+multi_input() {
+  printf '{"tool_name":"MultiEdit","tool_input":{"file_path":"%s","edits":[{"old_string":"%s","new_string":"%s"},{"old_string":"%s","new_string":"%s"}]}}' \
+    "$(json_escape "$1")" "$(json_escape "$2")" "$(json_escape "$3")" "$(json_escape "$4")" "$(json_escape "$5")"
+}
+write_input() {
+  printf '{"tool_name":"Write","tool_input":{"file_path":"%s","content":"%s"}}' "$(json_escape "$1")" "$(json_escape "$2")"
+}
+test_protect_allows_added_cases() {
+  local repo f
+  repo=$(additive_repo)
+  f="$repo/tests/a.test.ts"
+  run_hook "$repo" protect-tests.sh "$(edit_input "$f" '})' $'})\nit("b", () => {\n  expect(2).toBe(2)\n})')"
+  assert_status 0 "Edit that appends a case: status"
+  assert_eq "" "$OUT$ERR" "Edit that appends a case: silent"
+  run_hook "$repo" protect-tests.sh "$(edit_input "$f" 'it("a"' $'it("first", () => {})\nit("a"')"
+  assert_status 0 "Edit that inserts a case before an existing line: status"
+  run_hook "$repo" protect-tests.sh "$(edit_input "$f" '})' $'})\n// more' true)"
+  assert_status 0 "Edit with replace_all that only adds: status"
+  run_hook "$repo" protect-tests.sh "$(write_input "$f" "$TEST_BODY"$'\nit("b", () => {\n  expect(2).toBe(2)\n})\n')"
+  assert_status 0 "Write that keeps every line and adds a case: status"
+  run_hook "$repo" protect-tests.sh "$(multi_input "$f" '})' $'})\n// one' 'it("a"' $'// two\nit("a"')"
+  assert_status 0 "MultiEdit whose edits all add: status"
+}
+test_protect_denies_changed_lines() {
+  local repo f
+  repo=$(additive_repo)
+  f="$repo/tests/a.test.ts"
+  run_hook "$repo" protect-tests.sh "$(edit_input "$f" 'toBe(1)' 'toBe(2)')"
+  assert_status 2 "Edit that changes the expected value: status"
+  assert_contains "$ERR" "Adding a case to an existing test file is free" "denied edit: the message says what is free"
+  run_hook "$repo" protect-tests.sh "$(edit_input "$f" 'toBe(1' 'toBe(10')"
+  assert_status 2 "Edit whose new text contains the old one but changes a line: status"
+  run_hook "$repo" protect-tests.sh "$(write_input "$f" $'it("a", () => {\n})\n')"
+  assert_status 2 "Write that drops a line: status"
+  run_hook "$repo" protect-tests.sh "$(multi_input "$f" '})' $'})\n// one' 'toBe(1)' 'toBe(3)')"
+  assert_status 2 "MultiEdit with one adding edit and one changing edit: status"
+  run_hook "$repo" protect-tests.sh "$(edit_input "$f" 'not in the file' 'x')"
+  assert_status 2 "Edit whose old text is not in the file: status"
+}
 test_claude_hooks_noop_without_config() {
   local repo
   repo=$(make_tmp_repo)
@@ -700,6 +753,7 @@ test_stop_unsupported_list_fails_closed
 test_protect_denies_existing_test_without_verdict; test_protect_allows_with_verdict
 test_protect_verdict_must_name_the_file; test_protect_allows_new_and_non_test_files
 test_protect_base_ref; test_protect_test_globs
+test_protect_allows_added_cases; test_protect_denies_changed_lines
 test_claude_hooks_noop_without_config
 test_hooks_json
 finish

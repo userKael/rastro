@@ -32,6 +32,7 @@ if ref=$(rastro_protect_base_ref); then
   while IFS= read -r -d '' path; do
     rastro_protect_is_test "$path" "$globs" || continue
     rastro_protect_existing "$ref" "$path" || continue
+    rastro_protect_staged_additive "$path" && continue
     rastro_protect_has_verdict "$root" "$path" && continue
     printf 'existing test changed without a verdict: %s\n' "$path" >&2
     tests_refused=1
@@ -40,6 +41,7 @@ fi
 if [ "$tests_refused" -eq 1 ]; then
   cat >&2 <<EOF
 rastro: commit refused. An existing test changes only after a written verdict.
+Adding lines to an existing test file is free; changing, removing or renaming one of its lines, or the file, needs the verdict.
 Write it in $ws/<item id>/rulings.md, naming each file on its "I will edit:" line, then commit again:
 
 VERDICT — <test file>::<case name>

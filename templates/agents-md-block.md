@@ -161,7 +161,7 @@ The `I will edit:` line names each file the verdict frees, by its path from the 
 
 Editing an existing test without a written verdict is a scope violation, even when the suite turns green. These count as editing a test: loosening an assertion, changing the expected value, skipping a case, widening a mock or a fixture so it accepts the current output, and deleting a case.
 
-Hooks hold this rule for every file that matches `verify.test_globs` and exists on `project.base_branch`: the agent harness denies the edit, and `pre-commit` refuses the commit, until a verdict in the workspace names the file. A new test file needs no verdict.
+Adding a case is not editing a test: a change that keeps every existing line of the file, in order, needs no verdict, and neither does a new test file. Changing or removing any existing line does. Hooks hold this rule for every file that matches `verify.test_globs` and exists on `project.base_branch`: the agent harness denies an edit that changes or removes a line, and `pre-commit` refuses a staged change that deletes a line or the file, until a verdict in the workspace names the file. An addition can still widen what a fixture accepts without touching an old line; the whole-branch review is there to catch that.
 
 The rule asks for a diagnosis instead of saying "do not change tests" on purpose. A ban gets worked around. A written diagnosis forces the question "which artifact is wrong?" to be answered before the first edit.
 

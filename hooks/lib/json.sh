@@ -58,13 +58,40 @@ function is_literal(j, word,    k) {
   return k == "" || k !~ /[A-Za-z0-9_]/
 }
 
-BEGIN { RS = "\001"; want = ENVIRON["RASTRO_JSON_FIELD"]; mode = ENVIRON["RASTRO_JSON_MODE"] }
+BEGIN {
+  RS = "\001"; want = ENVIRON["RASTRO_JSON_FIELD"]; mode = ENVIRON["RASTRO_JSON_MODE"]
+  dir = ENVIRON["RASTRO_JSON_DIR"]
+  nk = split(want, keys, " ")
+  for (k = 1; k <= nk; k++) wanted[keys[k]] = 1
+}
+
+function dump(key, value,    f) {
+  f = dir "/" key "." (++count[key])
+  printf "%s", value > f
+  close(f)
+}
 
 { text = text $0 }
 
 END {
   n = length(text)
   i = 1
+  if (mode == "dump") {
+    while (i <= n) {
+      if (substr(text, i, 1) != "\"") { i++; continue }
+      i = read_string(i)
+      if (!(S in wanted)) continue
+      key = S
+      j = skip_space(i)
+      if (substr(text, j, 1) != ":") continue
+      j = skip_space(j + 1)
+      if (substr(text, j, 1) == "\"") { i = read_string(j); dump(key, S) }
+      else if (is_literal(j, "true")) dump(key, "true")
+      else if (is_literal(j, "false")) dump(key, "false")
+    }
+    for (k = 1; k <= nk; k++) printf "%s %d\n", keys[k], count[keys[k]] + 0
+    exit
+  }
   while (i <= n) {
     if (substr(text, i, 1) != "\"") { i++; continue }
     i = read_string(i)
@@ -86,6 +113,15 @@ rastro_json_string() {
 
 rastro_json_bool() {
   RASTRO_JSON_FIELD=$1 RASTRO_JSON_MODE=bool LC_ALL=C awk "$_RASTRO_JSON_AWK"
+}
+
+# rastro_json_dump DIR KEY...: writes each string or boolean value of each KEY,
+# in document order, to DIR/KEY.1, DIR/KEY.2 and so on, byte for byte, and
+# prints one "KEY COUNT" line per key.
+rastro_json_dump() {
+  local dir=$1
+  shift
+  RASTRO_JSON_FIELD="$*" RASTRO_JSON_MODE=dump RASTRO_JSON_DIR=$dir LC_ALL=C awk "$_RASTRO_JSON_AWK"
 }
 
 rastro_json_escape() {

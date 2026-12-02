@@ -199,6 +199,7 @@ test_failing_test_verdict() {
   grep -qF 'Wrong artifact: test | code | design doc' "$block" || _assert_fail "block lacks the wrong-artifact line"
   grep -qF 'write the verdict in `<workspace>/<id>/rulings.md`' "$block" || _assert_fail "block does not say where the verdict is written"
   grep -qF '`verify.test_globs`' "$block" || _assert_fail "block does not name the hooks that hold the verdict rule"
+  grep -qF 'Adding a case is not editing a test' "$block" || _assert_fail "block does not say that adding a case is free"
 }
 
 test_proof_section() {
