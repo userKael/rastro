@@ -111,6 +111,69 @@ test_precommit_first_commit_on_unborn_branch() {
   assert_status 1 "unborn branch: status"
   assert_contains "$ERR" "forbidden path staged: .env" "unborn branch: message"
 }
+protect_repo() {
+  local repo
+  repo=$(new_repo) || return 1
+  stage "$repo" tests/a.test.ts
+  stage "$repo" tests/b.test.ts
+  stage "$repo" docs/golden-paths/port.md
+  stage "$repo" docs/golden-paths/README.md
+  commit "$repo" "base"
+  git -C "$repo" checkout -q -b feat/W-1-x
+  printf '%s\n' "$repo"
+}
+rulings() {
+  mkdir -p "$1/.agent/$2"
+  printf '%s\n' "$3" >>"$1/.agent/$2/rulings.md"
+}
+test_precommit_refuses_existing_test_without_verdict() {
+  local repo
+  repo=$(protect_repo)
+  printf 'changed\n' >"$repo/tests/a.test.ts"
+  git -C "$repo" add -- tests/a.test.ts
+  git -C "$repo" rm -q -- tests/b.test.ts
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 1 "existing tests changed and deleted without a verdict: status"
+  assert_contains "$ERR" "existing test changed without a verdict: tests/a.test.ts" "modified test: named"
+  assert_contains "$ERR" "existing test changed without a verdict: tests/b.test.ts" "deleted test: named"
+  assert_contains "$ERR" "VERDICT — <test file>::<case name>" "message gives the block"
+  assert_contains "$ERR" ".agent/<item id>/rulings.md" "message says where"
+  rulings "$repo" W-1 $'VERDICT — tests/a.test.ts::adds\nWrong artifact: test\nWhy: src/b.ts:1\nI will edit: tests/a.test.ts, tests/b.test.ts'
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 0 "verdict names both files: status"
+  assert_eq "" "$OUT$ERR" "verdict names both files: silent"
+}
+test_precommit_refuses_renamed_test_without_verdict() {
+  local repo
+  repo=$(protect_repo)
+  git -C "$repo" mv tests/a.test.ts tests/renamed.test.ts
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 1 "renamed test: status"
+  assert_contains "$ERR" "existing test changed without a verdict: tests/a.test.ts" "renamed test: the old path is named"
+  assert_not_contains "$ERR" "tests/renamed.test.ts" "renamed test: the new path is a new file"
+}
+test_precommit_allows_new_tests() {
+  local repo
+  repo=$(protect_repo)
+  stage "$repo" tests/new.test.ts
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 0 "new test: status"
+  assert_eq "" "$OUT$ERR" "new test: silent"
+  commit "$repo" "a test of this branch"
+  printf 'again\n' >"$repo/tests/new.test.ts"
+  git -C "$repo" add -- tests/new.test.ts
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 0 "test created on this branch, changed again: status"
+}
+test_precommit_test_globs_block_list_fails_closed() {
+  local repo
+  repo=$(protect_repo)
+  write_config "$repo" $'verify:\n  test_globs:\n    - tests\nworkspace: .agent/'
+  stage "$repo" src/a.ts
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 2 "block list in test_globs: status"
+  assert_contains "$ERR" "verify.test_globs" "block list in test_globs: names the key"
+}
 readme_config() {
   awk '
     { sub(/\r$/, "") }
@@ -621,6 +684,8 @@ test_precommit_blocks_env; test_precommit_blocks_workspace; test_precommit_block
 test_precommit_allows_source
 test_precommit_path_with_space; test_precommit_lists_every_forbidden_path; test_precommit_non_ascii_name
 test_precommit_allows_deletion; test_precommit_first_commit_on_unborn_branch
+test_precommit_refuses_existing_test_without_verdict; test_precommit_refuses_renamed_test_without_verdict
+test_precommit_allows_new_tests; test_precommit_test_globs_block_list_fails_closed
 test_precommit_defaults_when_keys_are_absent; test_precommit_explicit_empty_means_empty
 test_readme_shortest_config_is_safe
 test_precommit_unsupported_list_fails_closed; test_installed_layout; test_git_commit_through_hooks_path

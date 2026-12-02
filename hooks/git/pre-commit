@@ -3,6 +3,7 @@ set -eu
 lib=${RASTRO_LIB:-$(dirname "$0")/../lib}
 . "$lib/config.sh"
 . "$lib/paths.sh"
+. "$lib/protect.sh"
 RASTRO_CONFIG=$(rastro_config_path) || exit 0
 
 rastro_forbidden_load
@@ -15,3 +16,38 @@ if [ "$rc" -ne 0 ]; then
   echo "rastro: commit refused; see conventions.forbidden_paths and workspace in .rastro/config.yml" >&2
   exit "$rc"
 fi
+
+root=$(git rev-parse --show-toplevel)
+ws=$(rastro_workspace)
+ws=${ws%/}
+ws=${ws:-.agent}
+
+# An existing test changes only after a verdict names it. Without renames, a
+# renamed test shows as the deletion of its old path.
+globs=$(rastro_test_globs)
+tests_refused=0
+if ref=$(rastro_protect_base_ref); then
+  git diff --cached --name-only -z --no-renames --diff-filter=MDT >"$staged"
+  while IFS= read -r -d '' path; do
+    rastro_protect_is_test "$path" "$globs" || continue
+    rastro_protect_existing "$ref" "$path" || continue
+    rastro_protect_has_verdict "$root" "$path" && continue
+    printf 'existing test changed without a verdict: %s\n' "$path" >&2
+    tests_refused=1
+  done <"$staged"
+fi
+if [ "$tests_refused" -eq 1 ]; then
+  cat >&2 <<EOF
+rastro: commit refused. An existing test changes only after a written verdict.
+Write it in $ws/<item id>/rulings.md, with each file on the last line, then commit again:
+
+VERDICT — <test file>::<case name>
+Wrong artifact: test | code | design doc
+Why: <the correct behavior, with the file:line that defines it>
+I will edit: <test file>
+
+See ## Failing tests in AGENTS.md. verify.test_globs in .rastro/config.yml says which files are tests.
+EOF
+fi
+
+[ "$tests_refused" -eq 0 ] || exit 1
