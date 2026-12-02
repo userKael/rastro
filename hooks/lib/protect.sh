@@ -1,6 +1,6 @@
-# Protected tests, shared by the Claude hook
+# Protected tests and golden-path gate records, shared by the Claude hook
 # protect-tests.sh and the pre-commit hook. Bash 3.2 compatible.
-# Needs config.sh and paths.sh.
+# Needs config.sh and paths.sh; golden-path checks also need goldenpath.sh.
 # The git calls run in the current directory: call from the repository root.
 
 _RASTRO_DEFAULT_TEST_GLOBS=$'tests\ntest\n__tests__\n*.test.*\n*.spec.*\n*_test.*\ntest_*.py'
@@ -92,4 +92,28 @@ rastro_protect_has_verdict() {
     ' "$f" && return 0
   done < <(rastro_protect_rulings "$1")
   return 1
+}
+
+# rastro_protect_gp_record ROOT REL: prints "human" when a rulings line
+# "- Golden path `REL` ..." says "By: human", "agent" when such lines exist and
+# none says so. Status 1, nothing printed, when no line names REL.
+rastro_protect_gp_record() {
+  local f out seen=""
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    out=$(awk -v want="\`$2\`" '
+      { sub(/\r$/, "") }
+      /^[ \t]*- Golden path / && index($0, want) {
+        if (index($0, "By: human")) human = 1
+        else other = 1
+      }
+      END { print (human ? "human" : other ? "agent" : "") }
+    ' "$f")
+    case $out in
+      human) printf 'human\n'; return 0 ;;
+      agent) seen=agent ;;
+    esac
+  done < <(rastro_protect_rulings "$1")
+  [ -n "$seen" ] || return 1
+  printf '%s\n' "$seen"
 }

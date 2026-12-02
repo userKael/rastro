@@ -165,6 +165,29 @@ test_precommit_allows_new_tests() {
   run_cmd in_repo "$repo" "$HOOKS/pre-commit"
   assert_status 0 "test created on this branch, changed again: status"
 }
+test_precommit_refuses_golden_path_without_gate() {
+  local repo
+  repo=$(protect_repo)
+  printf 'v2\n' >"$repo/docs/golden-paths/port.md"
+  stage "$repo" docs/golden-paths/queue.md
+  printf 'index\n' >"$repo/docs/golden-paths/README.md"
+  git -C "$repo" add -- docs/golden-paths/port.md docs/golden-paths/README.md
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 1 "golden paths without a gate record: status"
+  assert_contains "$ERR" "golden path changed without its gate: docs/golden-paths/port.md" "changed golden path: named"
+  assert_contains "$ERR" "golden path changed without its gate: docs/golden-paths/queue.md" "new golden path: named"
+  assert_not_contains "$ERR" "README.md" "the folder README is not a golden path"
+  assert_contains "$ERR" '- Golden path `<path>` <version>, implement: <answer>. By: human, <name>.' "message gives the record line"
+  rulings "$repo" W-1 '- Golden path `docs/golden-paths/port.md` 1.1.0, implement: all hold as drafted. By: agent, coordinator, some-model.'
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 1 "golden path closed by an agent: status"
+  assert_contains "$ERR" "golden path gate closed by an agent: docs/golden-paths/port.md" "closed by an agent: named"
+  rulings "$repo" W-1 '- Golden path `docs/golden-paths/port.md` 1.1.0, implement: all hold as drafted. By: human, Ana.'
+  rulings "$repo" W-1 '- Golden path `docs/golden-paths/queue.md` 1.0.0, implement: rewrote D2. By: human, Ana.'
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 0 "golden paths with a human gate record: status"
+  assert_eq "" "$OUT$ERR" "golden paths with a human gate record: silent"
+}
 test_precommit_test_globs_block_list_fails_closed() {
   local repo
   repo=$(protect_repo)
@@ -173,6 +196,18 @@ test_precommit_test_globs_block_list_fails_closed() {
   run_cmd in_repo "$repo" "$HOOKS/pre-commit"
   assert_status 2 "block list in test_globs: status"
   assert_contains "$ERR" "verify.test_globs" "block list in test_globs: names the key"
+}
+test_precommit_golden_path_folder_from_config() {
+  local repo
+  repo=$(protect_repo)
+  write_config "$repo" $'architecture:\n  golden_paths: patterns\nworkspace: .agent/'
+  printf 'v2\n' >"$repo/docs/golden-paths/port.md"
+  git -C "$repo" add -- docs/golden-paths/port.md
+  stage "$repo" patterns/service.md
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 1 "configured folder: status"
+  assert_contains "$ERR" "golden path changed without its gate: patterns/service.md" "configured folder: its file is checked"
+  assert_not_contains "$ERR" "docs/golden-paths/port.md" "configured folder: the default folder is not"
 }
 readme_config() {
   awk '
@@ -685,7 +720,8 @@ test_precommit_allows_source
 test_precommit_path_with_space; test_precommit_lists_every_forbidden_path; test_precommit_non_ascii_name
 test_precommit_allows_deletion; test_precommit_first_commit_on_unborn_branch
 test_precommit_refuses_existing_test_without_verdict; test_precommit_refuses_renamed_test_without_verdict
-test_precommit_allows_new_tests; test_precommit_test_globs_block_list_fails_closed
+test_precommit_allows_new_tests; test_precommit_refuses_golden_path_without_gate
+test_precommit_golden_path_folder_from_config; test_precommit_test_globs_block_list_fails_closed
 test_precommit_defaults_when_keys_are_absent; test_precommit_explicit_empty_means_empty
 test_readme_shortest_config_is_safe
 test_precommit_unsupported_list_fails_closed; test_installed_layout; test_git_commit_through_hooks_path
