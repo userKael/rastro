@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Implements one work item end to end, from its id. It reads the item and its real parent, freezes a copy of the design doc the item cites, inherits or runs the reconciliation of that design doc against the code, writes a plan with test scenarios per task, and executes it until the branch has verified commits. Use when the request is "implement <id>", "code this item", "start the PR for <id>", or any change that already has a work item. Do NOT use without an item: an unshaped request goes to design-doc and a request with no item goes to breakdown. Do NOT use to open or describe the PR: that is deliver, which this skill hands off to.
+description: Implements one work item end to end, from its id. It reads the item and its real parent, freezes a copy of the design doc the item cites, inherits or runs the reconciliation of that design doc against the code, writes a plan with test scenarios and a real verification per task, and executes it until the branch has verified commits and a whole-branch review. Use when the request is "implement <id>", "code this item", "start the PR for <id>", or any change that already has a work item. Do NOT use without an item: an unshaped request goes to design-doc and a request with no item goes to breakdown. Do NOT use to open or describe the PR: that is deliver, which this skill hands off to.
 ---
 
 # implement
@@ -34,7 +34,7 @@ Four stages, in order, never skipped: INTAKE → RECONCILIATION → PLAN → EXE
 
 `AGENTS.md` › the team profile › the defaults of this skill › the superpowers defaults. That order governs rules and conventions.
 
-Doctrine is not overridable: not by a profile, not by AGENTS.md, not by any other skill. In this skill, doctrine is: the four stages in order, reconciling before planning, the `file:line` anchor, a human executor for work the agent cannot run, stable `D-n` and `DT-nn`, gates that stop by default, the verdict before editing a failing test, and unversioned agent artifacts.
+Doctrine is not overridable: not by a profile, not by AGENTS.md, not by any other skill. In this skill, doctrine is: the four stages in order, reconciling before planning, the `file:line` anchor, a human executor for work the agent cannot run, stable `D-n` and `DT-nn`, gates that stop by default, the verdict before editing a failing test, a real verification declared for each task, proof or `NOT VERIFIED` for every claim, the whole-branch review before the handoff, and unversioned agent artifacts.
 
 The rules at `architecture.rules` precede this skill and are not repeated in it. A duplicated rule drifts from its source, and emphasis spread over twenty items highlights none.
 
@@ -51,6 +51,8 @@ Read these first. A violation means stop and report, never work around.
 5. Never write an absolute machine path. Every path is relative to the repository root, because an absolute path breaks on the next machine.
 6. Never edit the materialized design doc. It is a frozen copy with provenance, and every divergence goes to the reconciliation.
 7. Never cite in the tracker a path that does not exist in git. Workspace paths are dead links the next day.
+8. Never state a fact about the system without its proof: the command and an excerpt of its output, or the `file:line` that shows it. What has no proof is written `NOT VERIFIED`, with what would prove it. `### Proof of every claim` says what counts.
+9. Never hand off without the whole-branch review. The review of each task sees its own diff and misses where the tasks meet.
 
 ## Stage 1 — INTAKE
 
@@ -187,7 +189,7 @@ When reconciliation is newly produced or materially changes, write `## Reconcili
 
 ## Stage 3 — PLAN
 
-With `superpowers:writing-plans`, follow that skill, except its execution handoff: this skill's plan gate replaces it. Without it, fill `${CLAUDE_PLUGIN_ROOT}/templates/plan.md`. Either way, five bindings apply.
+With `superpowers:writing-plans`, follow that skill, except its execution handoff: this skill's plan gate replaces it. Without it, fill `${CLAUDE_PLUGIN_ROOT}/templates/plan.md`. Either way, the bindings below apply.
 
 ### The Spec field
 
@@ -218,6 +220,14 @@ An inflated block dilutes the reviewer's attention. Leave out what this plan doe
 Every task carries `### Expected test scenarios` before its steps, as Given/When/Then. The human writes them, or this stage writes them, reviewed at the plan gate by the person or, in a continuous run, by the choice made at the start. The agent derives the tests from the scenarios, and only then implements. A task without scenarios cannot execute and goes back to the plan gate.
 
 The invariants role feeds the scenarios. Each task also keeps its **Files** block (paths with lines, and the test file), its **Interfaces** block (what it consumes and produces), and steps of 2 to 5 minutes in the cycle: write the test, see it fail, implement, see it pass, commit.
+
+### Real verification in each task
+
+Tests prove what they assert, with the doubles they use. A fake binary, a mock or a test skipped for a missing tool keeps the suite green while real use breaks. So every code task carries `### Real verification` after its scenarios, in the shape of the plan template: what runs with the real pieces (the real binary, database, build, screen or CLI call), the output or state that proves the behavior, the entries of `verify.requires` it needs, and its result once run. The plan gate reviews it with the scenarios.
+
+- Task 1 is the thin path: the simplest behavior of the item, end to end through every layer the item crosses, proved by its real verification. The tasks after it add rules to a path that already runs.
+- A task that changes nothing that runs, such as prose or configuration no command reads, writes `none` with the reason. "The tests cover it" is not a reason.
+- When the real pieces are out of the agent's reach, such as credentials it must not type, a paid provider or a screen behind a login, the task still declares the run, and its result is `NOT VERIFIED` with who runs what. That is settled at the plan gate, never discovered at the handoff.
 
 ### Footprint and tier of each task
 
@@ -257,9 +267,9 @@ Otherwise, inline execution. Without superpowers, inline execution is the only o
 
 In a batch worker run, execute the tasks of the assigned slice inline. The batch already allocates one agent and worktree per slice. The coordinator owns all gates. Announce inline or subagent execution and the criterion that set it. The human may override it at the gate.
 
-When subagents run, each task's implementer and reviewer use the model its tier maps to in `.rastro/CALIBRATION.md`. A task with no mapping uses the session's own model.
+When subagents run, each task's implementer and reviewer use the model its tier maps to in `.rastro/CALIBRATION.md`. A task with no mapping uses the session's own model. A task report carries the result of its real verification, and this session copies it to `plan.md`.
 
-The handoff of this skill replaces the branch-finishing step of `superpowers:subagent-driven-development` and `superpowers:executing-plans`. In a continuous run, never enter `superpowers:finishing-a-development-branch`: invoke `deliver`.
+The handoff of this skill replaces the branch-finishing step of `superpowers:subagent-driven-development` and `superpowers:executing-plans`. It does not replace the final whole-branch review of `superpowers:subagent-driven-development`: that review still runs, and it serves as `### Whole-branch review` when it read the whole diff against the target. In a continuous run, never enter `superpowers:finishing-a-development-branch`: invoke `deliver`.
 
 **Gate — plan for <id>: execute it as announced?** Class: fork. Mode: confirmation. State:
 
@@ -269,6 +279,7 @@ The handoff of this skill replaces the branch-finishing step of `superpowers:sub
 | Code slices | <n> |
 | Modules touched | <names> |
 | Migration | <yes or no> |
+| Real verification | <n> tasks run it, <k> end `NOT VERIFIED`, <m> `none` |
 | Execution | <subagents or inline>, because <criterion> |
 
 Ask with the structured question tool, recommended option first: execute as announced, switch between inline and subagents, or adjust the plan. Without that tool, end the turn with the question.
@@ -283,8 +294,9 @@ Run the tasks one at a time, in plan order:
 4. Repeat for each scenario of the task.
 5. For a task that wrote or extended a golden path, raise the golden-path review gate of `### Writing a golden path` before the commit.
 6. Commit with explicit paths, following the convention.
-7. Tick the task in `plan.md`.
-8. At a `[HUMAN]` task, stop and ask the human, unless `### Human execution steps` lets a continuous run go on. Never start a task it blocks.
+7. Run the task's real verification on that commit and fill its **Result** in `plan.md`: the `sha7`, the command and an excerpt of its output, or `NOT VERIFIED` with why and who runs what. When it fails, the tests missed something: write a test that fails the same way, then fix it, as for a scenario.
+8. Tick the task in `plan.md`.
+9. At a `[HUMAN]` task, stop and ask the human, unless `### Human execution steps` lets a continuous run go on. Never start a task it blocks.
 
 ### Branch and commits
 
@@ -387,11 +399,36 @@ Ask with the structured question tool: change the code to follow the golden path
 
 ### Verification before any claim of done
 
-Run the configured commands and paste their output literally: `verify.lint`, `verify.typecheck`, `verify.unit`. Run `verify.integration` when the change touches a path that matches `verify.integration_when`, typically repositories, migrations and transaction boundaries. A key left empty is reported as not configured, never as passed.
+Check the machine first. Run `bash "${CLAUDE_PLUGIN_ROOT}/hooks/claude/doctor.sh"` and read its `verify.requires` lines. A command whose prerequisite is missing proves nothing here: report it as `NOT VERIFIED` with the missing entry, never as passed and never as a failure of the code, and tell the human which entry to fix.
+
+Run the configured commands and paste their output literally: `verify.lint`, `verify.typecheck`, `verify.unit`. Run `verify.integration` when the change touches a path that matches `verify.integration_when`, typically repositories, migrations and transaction boundaries. A key left empty is reported as not configured, never as passed. A failure called pre-existing is proved on the target, in a temporary worktree, as Step 8 of `deliver` says, never by comparison with another branch.
 
 The coverage figure comes from the output of `verify.unit` when it prints one. Every number that reaches the PR description, a review note or a commit is the same number, taken on the same revision. A number copied from an earlier run drifts between those three places.
 
-Coverage is not evidence of behavior. A mock that returns a complete fixture hides code that wipes a field. A guard written on the wrong field passes a full suite. When the change touches an integration with an external system, say in the report that a manual test is missing and what it must exercise. When the type of a component has a golden path with real-system scenarios, the report lists them as the manual test to run.
+Coverage is not evidence of behavior. A mock that returns a complete fixture hides code that wipes a field. A guard written on the wrong field passes a full suite. The real verification of each task is the evidence of behavior. Each one that ended `NOT VERIFIED` is a manual test the report lists, with what it must exercise. When the type of a component has a golden path with real-system scenarios, the report lists them as the manual test to run.
+
+### Proof of every claim
+
+The reports of this skill, its gates, the task reports of subagents and the handoff state facts. Each fact carries its proof, in one of two forms:
+
+- the command and an excerpt of its output, with the revision it ran on;
+- the `file:line` that shows it.
+
+These facts need proof: a check passes or fails, a failure is pre-existing, the cause of a bug, a gain in time or size, a behavior works in real use, and a premise the next agent or the human will act on. A hypothesis is welcome when it says it is one. A fact with no proof is written `NOT VERIFIED`, followed by what would prove it. A summary never rounds a `NOT VERIFIED` up to a pass.
+
+### Whole-branch review
+
+The review of each task sees that task's diff. The defects that reach the PR live between tasks: a contract one task produces and another consumes differently, a default lost between two edits, an acceptance criterion no task owned. So every item ends with one review of the whole branch, after the last task and its verification, whatever the execution: inline, subagents or a batch worker.
+
+- **Input:** `git diff <target>...HEAD`, with the target resolved in Stage 1; the `## Global Constraints` block; the reconciliation, which is the Spec; the acceptance criteria of the item; and the result of each real verification.
+- **Reviewer:** a subagent with a fresh context when the harness can delegate, on the model of the `deep` tier in `.rastro/CALIBRATION.md`, or the session's own model when there is no mapping. Without delegation, this session reviews the diff as a whole, and the record says `same session`.
+- **What it looks for:** where the tasks meet, acceptance criteria no task covers, scope beyond the item, a real verification declared and not run, and the rules by ID of the Global Constraints across the whole diff.
+- **Findings:** each one carries the `file:line` that shows it. A finding without one goes back to the reviewer, never into a fix.
+- **Outcome:** fix the findings in one wave of commits that follow `### Branch and commits`, then run `### Verification before any claim of done` again, so the handoff numbers come from the final revision. A finding left unfixed becomes a `Ruling:` line in `rulings.md`, with where it went. A finding that breaks a premise written in the design doc, a `DT-nn` or a closed `D-n` raises the discovered-constraint gate instead.
+
+Write the result in `## Whole-branch review` of `plan.md`, in the shape of the plan template: the reviewer, the range reviewed, `<target>...<sha7>`, and the count of findings, fixed and recorded. The count reaches the PR, where it shows what the per-task reviews let through.
+
+This review is a check, not a gate, and not the review of the PR: the review port and a human still approve the change.
 
 ### Preserve the rulings
 
@@ -405,7 +442,7 @@ Do not commit `rulings.md`. It becomes the agent rulings and recorded debt secti
 
 ## Handoff
 
-When every task is done and verification is green, print this block:
+When every task is done, the whole-branch review is recorded in `plan.md` and verification is green on the final revision, print this block:
 
 ```
 READY FOR deliver — <id>
@@ -422,7 +459,11 @@ Workspace <workspace>/<id>/, gitignored, for deliver to transpose:
 Verification, on this revision:
 - lint: <output>   type check: <output>
 - <n> suites, <n> tests, coverage <x>
+- verify.requires: <all present, or each missing entry>
+- real verification: <per task: on <sha7>, the command and an output excerpt; or NOT VERIFIED and who runs what>
 - manual test pending: <no, or yes and what>
+
+Whole-branch review: <reviewer>, <target>...<sha7>, <n> findings: <k> fixed, <m> recorded
 
 Pending [HUMAN] tasks: <none, or task and environment>
 Decisions to cite: <D-1, DT-03, ...>
@@ -436,7 +477,7 @@ The next stage is `deliver`, at `${CLAUDE_PLUGIN_ROOT}/skills/deliver/SKILL.md`.
 | Not this skill | Who does it |
 |---|---|
 | Write the PR title and description, open or stack the PR | `deliver` |
-| Review the code it produced | the review port, and a human always |
+| Approve the change for merge | the review port, and a human always |
 | Measure the impact of a contract on other repositories | the human, on request |
 | Write or update the design doc | the human and `design-doc`; this skill only freezes a copy |
 | Decide a `D-n` | the human, at the reconciliation gate |

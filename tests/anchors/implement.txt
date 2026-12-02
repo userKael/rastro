@@ -103,3 +103,26 @@ Legacy items.
 A display ordinal can locate a card but does not authorize a new stack.
 A code slice whose linked PR is merged and whose resulting change is confirmed on the project base is complete; do not dispatch it again.
 For an in-progress slice this refreshes its target for `deliver`; it does not authorize another branch or worker
+### Real verification in each task
+Task 1 is the thin path: the simplest behavior of the item, end to end through every layer the item crosses
+"The tests cover it" is not a reason.
+That is settled at the plan gate, never discovered at the handoff.
+Run the task's real verification on that commit and fill its **Result** in `plan.md`
+When it fails, the tests missed something: write a test that fails the same way
+| Real verification | <n> tasks run it, <k> end `NOT VERIFIED`, <m> `none` |
+### Proof of every claim
+A fact with no proof is written `NOT VERIFIED`, followed by what would prove it.
+A summary never rounds a `NOT VERIFIED` up to a pass.
+Never state a fact about the system without its proof
+Never hand off without the whole-branch review.
+read its `verify.requires` lines
+never by comparison with another branch
+### Whole-branch review
+`git diff <target>...HEAD`
+the record says `same session`
+A finding without one goes back to the reviewer, never into a fix.
+then run `### Verification before any claim of done` again
+It does not replace the final whole-branch review of `superpowers:subagent-driven-development`
+Whole-branch review: <reviewer>, <target>...<sha7>, <n> findings: <k> fixed, <m> recorded
+This review is a check, not a gate, and not the review of the PR
+| Approve the change for merge | the review port, and a human always |
