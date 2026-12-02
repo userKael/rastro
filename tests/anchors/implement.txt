@@ -53,7 +53,10 @@ ${CLAUDE_PLUGIN_ROOT}/templates/golden-path.md
 `docs/golden-paths/` when the key is absent or empty
 The golden path lands in the same task as its instance
 returns the review-gate rows as text
-the main session raises the review gate before it dispatches the next task
+The main session raises the review gate before it dispatches the next task
+the subagent commits the instance alone, leaves the drafted golden path uncommitted
+This gate closes by the person only, and it stops in a continuous run even with no decision row.
+`pre-commit` refuses a staged golden path file that no such line names
 ### Footprint and tier of each task
 When that table says "not measured", every task is `standard` and the plan says the tiers are not calibrated.
 Actual: <n> lines in <k> files
@@ -70,7 +73,7 @@ which one changes?** Class: fork. Mode: decision.
 the top item is the parent, or the item itself when it has no parent
 ### Inline or subagents
 A `[HUMAN]` task that blocks a remaining task stops execution there
-Never overwrite the file: a continuous run may already have written its confirmations there.
+Never overwrite the file: a continuous run may already have written its confirmations there
 Leave each `- Continuous run,` line as it is
 In a continuous run, invoke it with the id.
 except its execution handoff: this skill's plan gate replaces it.
@@ -86,7 +89,10 @@ writes `## Security` from the reference the template names and a real-system sce
 at least one scenario against the real system, without mocks
 when that `DT-nn` says the type crosses a trust boundary
 only in a task that writes the check, never in the task of its first instance
-This change adds no decision, so it raises no review gate.
+This change adds no decision, but it changes the golden path, so it raises the review gate with no decision row
+Each one-way `D-n` needs its own answer from the person, and no agent closes it, whatever the person delegated.
+the agent harness denies the edit and `pre-commit` refuses the commit until a verdict names the file
+- **Plan gate:** <option>, <YYYY-MM-DD>. By: <author>.
 | Boundary type |
 | Threat | Control | Verified by |
 A boundary type keeps at least one threat.

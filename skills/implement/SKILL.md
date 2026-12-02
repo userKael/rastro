@@ -34,7 +34,7 @@ Four stages, in order, never skipped: INTAKE → RECONCILIATION → PLAN → EXE
 
 `AGENTS.md` › the team profile › the defaults of this skill › the superpowers defaults. That order governs rules and conventions.
 
-Doctrine is not overridable: not by a profile, not by AGENTS.md, not by any other skill. In this skill, doctrine is: the four stages in order, reconciling before planning, the `file:line` anchor, a human executor for work the agent cannot run, stable `D-n` and `DT-nn`, gates that stop by default, the verdict before editing a failing test, a real verification declared for each task, proof or `NOT VERIFIED` for every claim, the whole-branch review before the handoff, and unversioned agent artifacts.
+Doctrine is not overridable: not by a profile, not by AGENTS.md, not by any other skill. In this skill, doctrine is: the four stages in order, reconciling before planning, the `file:line` anchor, a human executor for work the agent cannot run, stable `D-n` and `DT-nn`, gates that stop by default, who closes each gate and the author of every answer, the verdict before editing a failing test, every change to a golden path through its review gate, a real verification declared for each task, proof or `NOT VERIFIED` for every claim, the whole-branch review before the handoff, and unversioned agent artifacts.
 
 The rules at `architecture.rules` precede this skill and are not repeated in it. A duplicated rule drifts from its source, and emphasis spread over twenty items highlights none.
 
@@ -180,7 +180,7 @@ The design doc was written before the code existed, and the code is what runs. T
 - identifier: `<id>`
 - directory: `<workspace>/<id>/`, where `reconcile` writes `reconciliation.md`
 
-The gate belongs to `reconcile`. Never write the plan before every `D-n` carries `Decided (<YYYY-MM-DD>):`. "Approved as is" closes only the decisions whose executor is the agent. A decision with a human executor stays open until the human says whether, when and where it runs.
+The gate belongs to `reconcile`. Never write the plan before every `D-n` carries `Decided (<YYYY-MM-DD>):`. "Approved as is" closes only the two-way decisions whose executor is the agent. Each one-way `D-n` needs its own answer from the person, and no agent closes it, whatever the person delegated. A decision with a human executor stays open until the human says whether, when and where it runs.
 
 When reconciliation is newly produced or materially changes, write `## Reconciliation` where this stage looked for it, on the parent or on the item itself, with `write_section`: tables only, in the form `${CLAUDE_PLUGIN_ROOT}/templates/work-item.md` gives, plus the human-execution block of each `D-n` with a human executor, never a workspace path.
 
@@ -265,7 +265,7 @@ Use `superpowers:subagent-driven-development` when any of these holds:
 
 Otherwise, inline execution. Without superpowers, inline execution is the only option, whatever the criterion says.
 
-In a batch worker run, execute the tasks of the assigned slice inline. The batch already allocates one agent and worktree per slice. The coordinator owns all gates. Announce inline or subagent execution and the criterion that set it. The human may override it at the gate.
+In a batch worker run, execute the tasks of the assigned slice inline. The batch already allocates one agent and worktree per slice. The coordinator raises every gate; it closes only a gate whose title says `Closes: human or coordinator.`, and a worker closes none. Announce inline or subagent execution and the criterion that set it. The human may override it at the gate.
 
 When subagents run, each task's implementer and reviewer use the model its tier maps to in `.rastro/CALIBRATION.md`. A task with no mapping uses the session's own model. A task report carries the result of its real verification, and this session copies it to `plan.md`.
 
@@ -282,7 +282,7 @@ The handoff of this skill replaces the branch-finishing step of `superpowers:sub
 | Real verification | <n> tasks run it, <k> end `NOT VERIFIED`, <m> `none` |
 | Execution | <subagents or inline>, because <criterion> |
 
-Ask with the structured question tool, recommended option first: execute as announced, switch between inline and subagents, or adjust the plan. Without that tool, end the turn with the question.
+Ask with the structured question tool, recommended option first: execute as announced, switch between inline and subagents, or adjust the plan. Without that tool, end the turn with the question. Record the answer in the plan header as `- **Plan gate:** <option>, <YYYY-MM-DD>. By: <author>.`, with the author as `## Gate anatomy` in the AGENTS.md block writes it.
 
 ### Inline execution
 
@@ -312,7 +312,9 @@ The commit convention lives in the AGENTS.md block, which reaches every subagent
 
 ### Failing tests
 
-A red test is a diagnosis before it is a fix. Before editing any file, write the `VERDICT` block of `## Failing tests` in the AGENTS.md block. When the wrong artifact is the design doc, stop and bring it to the human: a design doc is not fixed during execution.
+A red test is a diagnosis before it is a fix. Before editing any file, write the `VERDICT` block of `## Failing tests` in the AGENTS.md block in `<workspace>/<id>/rulings.md`, appended, never overwriting. Its `I will edit:` line names each file the verdict frees, by its path from the repository root. A subagent writes its verdict there too.
+
+Hooks hold the rule: for a file that matches `verify.test_globs` and exists on `project.base_branch`, the agent harness denies the edit and `pre-commit` refuses the commit until a verdict names the file. A denied edit means a missing verdict: write it, or edit the code instead when the code is the wrong artifact. Never reach the test through another tool. A new test file needs no verdict. When the wrong artifact is the design doc, stop and bring it to the human: a design doc is not fixed during execution.
 
 ### Writing a golden path
 
@@ -324,9 +326,9 @@ The task that delivers the first instance of a type writes its golden path. The 
 - Fill `## Security` for every type: the threats considered, the control for each and how it is verified, or "none identified" with the reason. A type in `architecture.boundary_types`, or one that its `DT-nn` says crosses a trust boundary (the same `DT-nn` that adds the layer), is a boundary type, and "none identified" does not serve it: draw its threats from the public reference that `${CLAUDE_PLUGIN_ROOT}/templates/golden-path.md` names, one line per threat with its control and how the control is verified, and give `## Verification` at least one scenario against the real system, without mocks, in the shape the template gives.
 - When the type is not yet in `architecture.layers`, the same commit adds it to `.rastro/config.yml`, as the decided `DT-nn` says, and to `architecture.boundary_types` when that `DT-nn` says the type crosses a trust boundary.
 
-An `extends` changes a semantic rule, raises the minor version and adds a row to `## History`. A `contradicts` decided for the golden path raises the major version, moves canonical examples that no longer follow it to `## Known debt`, and adds a row to `## History`. Keep `instances` to a few canonical examples and review changes to that set with the golden path. A `follows` leaves the golden path file unchanged, including `instances`, version and History. Audit discovers other instances through project paths and conventions.
+An `extends` changes a semantic rule, raises the minor version and adds a row to `## History`. A `contradicts` decided for the golden path raises the major version, moves canonical examples that no longer follow it to `## Known debt`, and adds a row to `## History`. Keep `instances` to a few canonical examples and review changes to that set with the golden path. Every edit to a golden path file, an extension, a move to an automated check and a maintenance edit of `instances` or `discovery` included, goes through the golden-path review gate below. A `follows` leaves the golden path file unchanged, including `instances`, version and History. Audit discovers other instances through project paths and conventions.
 
-A golden path moves from `verified_by: review` to `"automated: <command>"` (quoted, because the unquoted form is not valid YAML) only in a task that writes the check, never in the task of its first instance. Before the change, run the command twice and paste both outputs in the task report: on the branch, where it exits 0, and with one instance edited to break one decision, where it exits non-zero and prints what the template's `## Verification` asks. Undo that edit. The same commit raises the minor version, adds a row to `## History`, rewrites `## Verification` to name the command, and makes `verify.lint` run the command, directly or through a script, so CI runs it too. This change adds no decision, so it raises no review gate.
+A golden path moves from `verified_by: review` to `"automated: <command>"` (quoted, because the unquoted form is not valid YAML) only in a task that writes the check, never in the task of its first instance. Before the change, run the command twice and paste both outputs in the task report: on the branch, where it exits 0, and with one instance edited to break one decision, where it exits non-zero and prints what the template's `## Verification` asks. Undo that edit. The same commit raises the minor version, adds a row to `## History`, rewrites `## Verification` to name the command, and makes `verify.lint` run the command, directly or through a script, so CI runs it too. This change adds no decision, but it changes the golden path, so it raises the review gate with no decision row: the person confirms it in one answer.
 
 The person implementing the task defines the golden path with the agent, at the golden-path review gate:
 
@@ -354,8 +356,10 @@ For a type in `architecture.boundary_types`, or one that its `DT-nn` says crosse
 
 The person confirms, rewrites or drops each decision and each threat, and may add a threat the draft missed. The file keeps only what the person confirmed, rewrote or added. A boundary type keeps at least one threat. The sequence depends on inline or subagent execution:
 
-- Inline: draft the golden path, raise the review gate, then commit the instance and the confirmed golden path together.
-- With subagents: the subagent commits the instance with the drafted golden path and returns the review-gate rows as text, and never raises the gate, so the main session raises the review gate before it dispatches the next task. The person's answers land in one more commit of the same task that touches only the golden path.
+- Inline: draft the golden path, raise the review gate, record the answer, then commit the instance and the confirmed golden path together.
+- With subagents: the subagent commits the instance alone, leaves the drafted golden path uncommitted, returns the review-gate rows as text, and never raises the gate. The main session raises the review gate before it dispatches the next task, records the answer, and commits the confirmed golden path in one more commit of the same task that touches only the golden path.
+
+This gate closes by the person only, and it stops in a continuous run even with no decision row. Record the answer in `<workspace>/<id>/rulings.md`, one line per golden path file: `` - Golden path `<path>` <version>, implement: <answer>. By: human, <name>. `` `pre-commit` refuses a staged golden path file that no such line names, and a line written as closed by an agent.
 
 ### Discovered-constraint gate
 
@@ -376,7 +380,7 @@ Raise it when any of these holds:
 | Affected scope | <files, migrations, configuration> |
 | Already ruled out | <what was tried, and why it does not serve> |
 
-Then ask with the structured question tool: one option per real path, each with its operational consequence in one line, plus "another approach". Without that tool, end the turn with the question.
+Then ask with the structured question tool: one option per real path, each with its operational consequence in one line and whether it is one-way or two-way, as `reconcile` defines them, plus "another approach". Without that tool, end the turn with the question.
 
 Never turn this gate into a paragraph. Constraint, alternatives, consequences and question in ten lines of prose make the human reread to find the decision. `Already ruled out` keeps the human from proposing what was already tried.
 
@@ -434,7 +438,7 @@ This review is a check, not a gate, and not the review of the PR: the review por
 
 Preserve rulings before deleting the workspace. Subagent execution keeps a workspace with a ledger of the controller's judgment calls: parked findings, rulings, deferred minors. Before deleting that workspace:
 
-1. Append every ledger line that carries `Ruling:`, `parked` or `minor (deferred)` to `<workspace>/<id>/rulings.md`. Never overwrite the file: a continuous run may already have written its confirmations there.
+1. Append every ledger line that carries `Ruling:`, `parked` or `minor (deferred)` to `<workspace>/<id>/rulings.md`. Never overwrite the file: a continuous run may already have written its confirmations there, and it holds the test verdicts and the golden-path answers the hooks read.
 2. Edit the lines you appended into readable prose: one line per item, with `file:line` when there is one. Leave each `- Continuous run,` line as it is: `deliver` reads it by that prefix.
 3. Only then delete the subagent workspace.
 

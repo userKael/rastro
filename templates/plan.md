@@ -5,6 +5,7 @@
 - **Goal:** <one sentence: what exists when this plan is done>
 - **Spec:** `<workspace>/<id>/reconciliation.md`
 - **Execution:** <inline | subagents>, because <the criterion that applied>
+- **Plan gate:** <option>, <YYYY-MM-DD>. By: <human, <name> | agent, coordinator, <model>>.
 
 ## Global Constraints
 
