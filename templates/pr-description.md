@@ -1,4 +1,4 @@
-> **Template.** Delete this note when filling in. Write the headings in `project.languages.human`. Sections that do not apply are removed whole: `## Pending human execution` and `## Agent rulings` most often. Never cite a workspace path. `## Pending human execution` goes at the top when it blocks the merge.
+> **Template.** Delete this note when filling in. Write the headings in `project.languages.human`. Every claim of state carries its proof, the command and an excerpt of its output or the `file:line`, or says `NOT VERIFIED`. Sections that do not apply are removed whole: `## Pending human execution` and `## Agent rulings` most often. Never cite a workspace path. `## Pending human execution` goes at the top when it blocks the merge.
 
 ## Pending human execution
 
@@ -46,6 +46,8 @@
 | Check | Result |
 |---|---|
 | <command> | <exact number from the last run on this revision> |
+| Real verification, Task <n> | <on `<sha7>`: the command and an excerpt of its output; or NOT VERIFIED: why, and who runs what> |
+| Whole-branch review | <reviewer>, `<target>...<sha7>`: <n> findings, <k> fixed, <m> recorded |
 
 <For a change to an external integration: say whether it was tested by hand and what is still not exercised. Coverage is not evidence of behavior.>
 

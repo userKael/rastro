@@ -86,6 +86,8 @@ These rules are the doctrine. They have no configuration key.
 - Gates that stop by default, with the fixed anatomy above.
 - The execution mode, chosen at the start of each run: stop at every gate, the default, or continuous. It is never a config key, and a continuous run passes only the gates that confirm; the gates that decide still stop.
 - A written verdict before editing a test that fails: which artifact is wrong (test, code or design doc), why, with the `file:line` that defines the correct behavior, and which file will change.
+- Proof for every claim of state: the command and an excerpt of its output, or the `file:line`. A claim without proof is written `NOT VERIFIED`, with what would prove it.
+- A review of the whole branch against its target at the end of each item, besides the review of each task.
 - Agent artifacts are not versioned.
 - Source precedence when sources conflict: code and green tests, then `AGENTS.md`, then ADRs, then golden paths and patterns, then the plan of the item in progress, then the design doc.
 - The golden-path checkpoint: the first instance of a component type writes its golden path, every later item classifies its components against it, and a contradiction is decided at a gate, never silently.

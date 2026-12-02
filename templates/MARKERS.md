@@ -11,7 +11,7 @@ Identifiers are not translated either: `D-n`, `DT-nn`, rule IDs, domain names.
 | `## Delivery dependencies` | `breakdown` → `implement`, `implement-multiple`, `deliver` |
 | `Rastro-Publication:` | `breakdown` → tracker adapters for exact-card recovery |
 | `reconciliation.md` | `reconcile` → `breakdown`, `implement`, `deliver` |
-| `NOT VERIFIED` | `domain-context`, `audit` (the skill and its script) → every skill |
+| `NOT VERIFIED` | `domain-context`, `audit` (the skill and its script), `implement`, `deliver` → every skill and the PR reader |
 | `[HUMAN]` | `implement` (task) → `deliver` |
 | `[no PR]` | `breakdown` → rulers |
 | `## Context` | `domain-context` → `reconcile` |

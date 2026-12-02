@@ -5,7 +5,7 @@ The rastro `setup` skill manages this block. `## Non-negotiable rules` belongs t
 
 In rastro skills, `${CLAUDE_PLUGIN_ROOT}` means the rastro installation directory. Claude Code substitutes it; other agents read it from the environment variable `RASTRO_ROOT`. Project settings live in `.rastro/config.yml`.
 
-Doctrine is not overridable: not by a profile, not by team text elsewhere in this file, not by any other skill. Doctrine is the stage sequence, the state table, reconciling before slicing, the `file:line` anchor, a human executor for work the agent cannot run, stable `D-n` and `DT-nn`, gates that stop by default, the execution mode chosen per run, the verdict before editing a failing test, unversioned agent artifacts, the golden-path checkpoint, and the source precedence below.
+Doctrine is not overridable: not by a profile, not by team text elsewhere in this file, not by any other skill. Doctrine is the stage sequence, the state table, reconciling before slicing, the `file:line` anchor, a human executor for work the agent cannot run, stable `D-n` and `DT-nn`, gates that stop by default, the execution mode chosen per run, the verdict before editing a failing test, proof or `NOT VERIFIED` for every claim of state, the whole-branch review before delivery, unversioned agent artifacts, the golden-path checkpoint, and the source precedence below.
 
 ## Where you are in the flow
 
@@ -158,6 +158,12 @@ If the wrong artifact is the design doc, stop and bring it to the human. A desig
 Editing an existing test without a written verdict is a scope violation, even when the suite turns green. These count as editing a test: loosening an assertion, changing the expected value, skipping a case, widening a mock or a fixture so it accepts the current output, and deleting a case.
 
 The rule asks for a diagnosis instead of saying "do not change tests" on purpose. A ban gets worked around. A written diagnosis forces the question "which artifact is wrong?" to be answered before the first edit.
+
+## Proof
+
+A claim about the state of the system carries its proof: the command and an excerpt of its output, or the `file:line` that shows it. That covers a check that passes or fails, a failure called pre-existing, the cause of a bug, a gain in time or size, a behavior that works in real use, and a premise handed to the next agent. A failure is pre-existing only when it fails the same way on the target branch, never by comparison with another branch. A hypothesis is fine when it says it is one.
+
+A claim with no proof is written `NOT VERIFIED`, with what would prove it, and a summary never rounds it up to a pass. A proof names the revision it ran on: a result from an earlier commit is reported with that commit.
 
 ## Agent artifacts are not versioned
 

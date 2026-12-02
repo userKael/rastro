@@ -193,6 +193,17 @@ test_failing_test_verdict() {
   grep -qF 'Wrong artifact: test | code | design doc' "$block" || _assert_fail "block lacks the wrong-artifact line"
 }
 
+test_proof_section() {
+  grep -qxF '## Proof' "$block" || _assert_fail "block has no ## Proof section"
+  grep -qF 'the command and an excerpt of its output, or the `file:line` that shows it' "$block" ||
+    _assert_fail "block does not say what a proof is"
+  grep -qF 'A claim with no proof is written `NOT VERIFIED`' "$block" ||
+    _assert_fail "block does not mark a claim without proof as NOT VERIFIED"
+  grep -qF 'never by comparison with another branch' "$block" ||
+    _assert_fail "block does not say where a pre-existing failure is proved"
+  grep -qF 'proof or `NOT VERIFIED` for every claim of state' "$block" ||
+    _assert_fail "block doctrine line does not name the proof rule"
+}
 test_artifacts_not_versioned() {
   grep -qF 'Agent artifacts are not versioned' "$block" || _assert_fail "block lacks the unversioned-artifacts convention"
 }
@@ -255,6 +266,7 @@ test_delivery_conventions
 test_source_precedence_order
 test_gate_anatomy
 test_failing_test_verdict
+test_proof_section
 test_artifacts_not_versioned
 test_no_percentages
 test_golden_paths_section

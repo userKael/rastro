@@ -65,7 +65,7 @@ test_markers_file() {
     '`## Reconciliation`' '`reconciliation.md`' '`NOT VERIFIED`' '`[HUMAN]`' '`[no PR]`' \
     '`## Context`' '`Decided (<YYYY-MM-DD>):`' '`D-n`' '`DT-nn`' \
     '| `follows` | `reconcile` → `implement` |' '| `new` |' '| `changes` |' '| `exists` |' '| `## Acceptance criteria` |' \
-    '`- Continuous run,`' '| `NOT VERIFIED` | `domain-context`, `audit` (the skill and its script) → every skill |'
+    '`- Continuous run,`' '| `NOT VERIFIED` | `domain-context`, `audit` (the skill and its script), `implement`, `deliver` → every skill and the PR reader |'
 }
 
 test_reconciliation() {
@@ -154,7 +154,10 @@ test_plan() {
     '**Given**' '**When**' '**Then**' '[HUMAN]' '**Executor:** human' '**Blocks:** Task' \
     '**Rollback:**' '### Golden paths this item creates or evolves' \
     'verified by <review | the command>' \
-    '**Footprint:**' '**Tier:**' '**Actual:**'
+    '**Footprint:**' '**Tier:**' '**Actual:**' \
+    '### Real verification' 'Task 1 is the thin path' '**Run:**' '**Proves:**' '**Needs:**' '**Result:**' \
+    'NOT VERIFIED' 'Run the real verification' '## Whole-branch review' '**Reviewer:**' '**Reviewed:**' \
+    '| Finding | Evidence | Outcome |'
 }
 
 test_config_names_the_env_example_trap() {
@@ -165,7 +168,8 @@ test_pr_description() {
   require_all pr-description.md \
     '## Reviewer summary' '## Dependency state' '## Context' '## What this PR delivers' '## Closed decisions' '## Risks and rollback' \
     '## Verification' '## Next PRs' '## Divergences from the design doc' '## Recorded debt' \
-    '## Agent rulings' '## Pending human execution' '<details>' '## Golden paths created or evolved'
+    '## Agent rulings' '## Pending human execution' '<details>' '## Golden paths created or evolved' \
+    'or says `NOT VERIFIED`' '| Real verification, Task <n> |' '| Whole-branch review |'
 }
 
 test_calibration() {
