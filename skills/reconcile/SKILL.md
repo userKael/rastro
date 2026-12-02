@@ -60,6 +60,9 @@ git rev-parse --short <base_branch>
 
 Never stamp HEAD of a feature branch. Read the code at the stamped commit; when the working tree is on another branch, read each file with `git show <sha7>:<path>`. The stamp is what makes the delta revalidation possible.
 
+8. Check the working tree with `git status --porcelain -- <scope>`, over the paths of the declared scope. Uncommitted changes in the declared scope are not on the stamp, and this reconciliation ignores them: say so at the gate, with the paths. When the intent relies on behavior that exists only in those changes, that is a divergence, because the code at the stamp does not have it.
+9. Learn the state of the existing data. When the intent reads, reshapes or replaces persisted data (rows, stored documents, saved configurations, files users keep, values of a parameter), state what exists today on that path. Take it from `domain-context` when the domain-state port reaches it; otherwise ask the human one question: what data exists on this path today, and in which shapes? Never assume an empty store. Data in a shape the intended code would refuse goes to `Not sized`, as a migration or a compatible read, anchored in the `file:line` of the code that writes that shape. When nobody can say, it becomes a `D-n`.
+
 ## Step 2 — Strong direction
 
 For each item of the intent, ask: does the code agree? Look for these five kinds of finding:
@@ -151,7 +154,7 @@ Number the decisions `D-1`, `D-2`, and so on, contiguous, never letters: past te
 
 ### Size signal
 
-Sum the rows of the four tables: divergences, already delivered, not sized, and code behavior the intent does not mention. When the sum is above the threshold, that signals the item fails the size ruler of the `breakdown` skill. Do not truncate any table. Bring the number to the gate as a finding.
+Sum the rows of the four tables: divergences, already delivered, not sized, and code behavior the intent does not mention. When the sum is above the threshold, that signals the item fails the size check of the `breakdown` skill: too big, which `breakdown` cuts, not misunderstood. Do not truncate any table. Bring the number to the gate as a finding.
 
 The default threshold is 20 rows. A team overrides it in `.rastro/profiles/reconcile.md`, section `## Size signal`, when that file exists.
 
@@ -195,7 +198,7 @@ Each `D-n` needs its own answer, so the decision is a table, not a question widg
 | All | Approve as recommended: closes the agent decisions only | — |
 ```
 
-Below the tables, add one note per claim that is `NOT VERIFIED`, and one note when the item is only human execution. Prefix a note with `⚠` only when it blocks the merge. With no source code at the stamp, no note calls the empty direction suspect.
+Below the tables, add one note per claim that is `NOT VERIFIED`, and one note when the item is only human execution. When the intent touches persisted data, add the note `Existing data: <state, and how it was learned / NOT VERIFIED>`. When Step 1 found uncommitted changes in scope, add the note `Working tree: <n> uncommitted paths in scope, ignored: <paths>`. Prefix a note with `⚠` only when it blocks the merge. With no source code at the stamp, no note calls the empty direction suspect.
 
 "Approve as recommended" closes the technical recommendations only. It authorizes nobody to run anything. For each `D-n` with a human executor, the human says whether they will run it, when, and in which environment. Until they say so, the state is pending, and it stays pending in the plan and in the PR description.
 

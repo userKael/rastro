@@ -62,3 +62,9 @@ empty by construction: no source code
 ### Golden-path classification: every intent
 When the intent has no code-flow section and no `## Components` (an interview or a root-cause intent), there is no component list to read.
 The CI file of the skeleton is infrastructure: it has no layer type and no golden path
+Never assume an empty store.
+what data exists on this path today, and in which shapes?
+git status --porcelain -- <scope>
+Uncommitted changes in the declared scope are not on the stamp
+Working tree: <n> uncommitted paths in scope, ignored
+Existing data: <state, and how it was learned / NOT VERIFIED>
