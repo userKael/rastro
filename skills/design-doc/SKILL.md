@@ -55,8 +55,13 @@ Run the protocol of `${CLAUDE_PLUGIN_ROOT}/skills/domain-context/SKILL.md` in fu
 | The golden paths in the `architecture.golden_paths` folder, and the repository's patterns and ADRs | to avoid proposing against a decision already taken |
 | The current state machines of the entities in `domain.stateful_entities` | base of the state diagram |
 | The contracts on the touched path, from `architecture.contract_sources`: events, routes other repositories call, the error map when one is listed | the contracts other teams consume |
+| The visual source of each screen, page or layout the change touches: a design file, a mockup or a screenshot, at a link any agent can open | the structure on screen is designed here, not discovered by the PR that builds it |
+| The limits of the framework and the platform on the changed path: body size, timeouts, rate limits, payload and file limits, read in the framework's code or docs | a limit found during execution costs a PR |
+| The state of existing data the change reads or reshapes: rows, stored documents, saved configurations, files in an older format, through `domain-context` or by asking the human | a design that assumes an empty store breaks on the first old record |
 
 When a database is declared and does not answer, mark each schema claim `NOT VERIFIED` inside the design doc itself. Do not invent.
+
+The last three rows go into the design doc's context, each with where it was read. A visual source only one person can open is not a source: ask for an export or a link. A design that assumes an empty store breaks on the first old record. When a source cannot be reached, mark the claim `NOT VERIFIED` and add it to Open questions.
 
 This step does not decide scope, choose between options or propose slicing. It only keeps the design doc from being wrong about facts.
 
@@ -204,6 +209,9 @@ Before the gate, check every item:
 - [ ] Candidate slicing carries the draft notice.
 - [ ] No estimate in days, points or phases with an owner.
 - [ ] No proposal contradicts an ADR or a golden path without saying so.
+- [ ] Every screen the change touches names a visual source any agent can open, or the context says the change touches no screen.
+- [ ] The framework and platform limits on the changed path are named with their source, or the context says which were checked.
+- [ ] The state of the existing data is stated: empty, or what exists and in which shapes, with how it was learned. "No migration" is a claim and carries its evidence.
 - [ ] Every `DT-nn` of a first instance whose type is in `architecture.boundary_types`, or whose `DT-nn` says it crosses a trust boundary, lists its threats, the control for each and how each is verified.
 - [ ] Every `DT-nn` opens with its record and collapses its deliberation.
 - [ ] Every `DT-nn` has `Why (b) lost` filled with the argument, never a pointer.

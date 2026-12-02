@@ -15,6 +15,8 @@
 
 <What exists today and why this change comes now. Cite code by `file:line`.>
 
+<Three sources, each with where it was read, or `NOT VERIFIED`: the visual source of each screen the change touches, at a link any agent can open; the framework limits on the changed path, such as body size, timeouts and rate limits; the state of the existing data the change reads or reshapes, never assumed empty.>
+
 ## Problem
 
 <The observable failure or gap, in one paragraph.>

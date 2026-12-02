@@ -144,6 +144,10 @@ test_work_item_opens_for_people() {
   assert_eq ok "$verdict" "templates/work-item.md: the part for people and the publication marker come before the first technical heading"
 }
 
+test_design_doc_names_sources_to_check() {
+  require_all design-doc.md 'visual source' 'framework limits' 'state of the existing data'
+}
+
 test_design_doc() {
   require_all design-doc.md \
     '### DT-01 —' '**Decided:**' '**Consequence:**' '**Verifiable in:**' 'Why (b) lost' \
@@ -308,6 +312,7 @@ test_reconciliation_not_sized_has_evidence
 test_work_item
 test_work_item_carries_human_execution
 test_work_item_opens_for_people
+test_design_doc_names_sources_to_check
 test_design_doc
 test_design_doc_reading_counts
 test_plan
