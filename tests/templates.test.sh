@@ -157,8 +157,8 @@ test_plan() {
     '**Footprint:**' '**Tier:**' '**Actual:**'
 }
 
-test_config_names_the_env_example_trap() {
-  require_all config.yml '.env* also refuses .env.example.' 'Negation is not supported'
+test_config_names_negation_for_env_example() {
+  require_all config.yml 'starting with ! re-allows' '"!.env.example"'
 }
 
 test_pr_description() {
@@ -287,7 +287,7 @@ test_work_item_carries_human_execution
 test_design_doc
 test_design_doc_reading_counts
 test_plan
-test_config_names_the_env_example_trap
+test_config_names_negation_for_env_example
 test_pr_description
 test_calibration
 test_stack_detection

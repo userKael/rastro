@@ -128,8 +128,10 @@ test_precommit_defaults_when_keys_are_absent() {
   stage "$repo" notes/old.bak
   stage "$repo" .agent/plan.md
   stage "$repo" src/a.ts
+  stage "$repo" .env.example
   run_cmd in_repo "$repo" "$HOOKS/pre-commit"
   assert_status 1 "no forbidden_paths and no workspace: status"
+  assert_not_contains "$ERR" ".env.example" "default: .env.example is committable"
   assert_contains "$ERR" "forbidden path staged: .env" "no forbidden_paths: default .env* applies"
   assert_contains "$ERR" "forbidden path staged: notes/old.bak" "no forbidden_paths: default *.bak applies"
   assert_contains "$ERR" "forbidden path staged: .agent/plan.md" "no workspace: default .agent/ applies"

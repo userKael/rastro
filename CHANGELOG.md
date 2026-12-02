@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `conventions.forbidden_paths` supports `!pattern` negation (last match wins). The default is now `[.env*, "!.env.example", "*.bak"]`, so `.env.example` can be committed.
+- The doctor stays silent when the session directory is not inside a git work tree.
 - `breakdown` records a dependency graph for complete delivery slices and previews full cards before publication. Tracker adapters identify cards by a stable marker and report partial steps for recovery.
 - `implement` and `deliver` use declared prerequisites to choose branch targets. Independent slices start from the base; a multi-parent slice waits until its prerequisites land. New `implement-multiple` coordinates ready slices in isolated worktrees while keeping human gates with the coordinator.
 - `setup` offers card, document and change-request destinations by capability and can draft an optional versioned layout guide for project naming and folders.

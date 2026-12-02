@@ -85,6 +85,22 @@ test_path_forbidden() {
   rastro_path_forbidden "src/a.ts"; assert_eq 1 $? "source allowed"
   rastro_path_forbidden "notes/my old.bak"; assert_eq 0 $? "path with space forbidden"
 }
+test_negation_reallows_a_path() {
+  local cfg="$RASTRO_TEST_TMP/neg.yml" saved=${RASTRO_CONFIG:-}
+  printf 'conventions:\n  forbidden_paths: [.env*, "!.env.example", "*.bak"]\nworkspace: .agent\n' >"$cfg"
+  RASTRO_CONFIG=$cfg
+  _RASTRO_FORBIDDEN_LOADED=0
+  rastro_path_forbidden ".env"; assert_eq 0 $? "negation: .env still forbidden"
+  rastro_path_forbidden ".env.local"; assert_eq 0 $? "negation: .env.local still forbidden"
+  rastro_path_forbidden ".env.example"; assert_eq 1 $? "negation: .env.example allowed"
+  rastro_path_forbidden "svc/.env.example"; assert_eq 1 $? "negation: nested .env.example allowed"
+  rastro_path_forbidden "svc/.env.example.bak"; assert_eq 0 $? "negation: .bak still forbidden"
+  printf 'conventions:\n  forbidden_paths: ["!.env.example", .env*]\n' >"$cfg"
+  _RASTRO_FORBIDDEN_LOADED=0
+  rastro_path_forbidden ".env.example"; assert_eq 0 $? "negation: later pattern wins"
+  RASTRO_CONFIG=$saved
+  _RASTRO_FORBIDDEN_LOADED=0
+}
 test_directory_and_double_star_patterns_are_not_fail_open() {
   local cfg="$RASTRO_TEST_TMP/config.yml"
   printf 'conventions:\n  forbidden_paths: [coverage, "**/.env", "**/*.pem"]\nworkspace: .agent\n' >"$cfg"
@@ -129,10 +145,10 @@ test_forbidden_defaults_when_keys_are_absent() {
   cfg="$RASTRO_TEST_TMP/config.yml"
   printf 'project:\n  name: bookstore\n' >"$cfg"
   RASTRO_CONFIG="$cfg"
-  assert_eq $'.env*\n*.bak\n.agent/' "$(rastro_forbidden_patterns)" "no forbidden_paths and no workspace: both defaults"
+  assert_eq $'.env*\n!.env.example\n*.bak\n.agent/' "$(rastro_forbidden_patterns)" "no forbidden_paths and no workspace: both defaults"
   rastro_forbidden_load
   rastro_path_forbidden ".env"; assert_eq 0 $? "default .env* blocks .env"
-  rastro_path_forbidden ".env.example"; assert_eq 0 $? "default .env* also blocks .env.example"
+  rastro_path_forbidden ".env.example"; assert_eq 1 $? "default allows .env.example"
   rastro_path_forbidden "notes/old.bak"; assert_eq 0 $? "default *.bak blocks a backup at depth"
   rastro_path_forbidden ".agent/plan.md"; assert_eq 0 $? "default workspace blocks its files"
   rastro_path_forbidden "src/a.ts"; assert_eq 1 $? "defaults leave source allowed"
@@ -156,6 +172,7 @@ test_unsupported_list_fails_closed() {
   RASTRO_CONFIG="$FIXTURES/hooks.yml"
 }
 test_path_matches; test_glob_match; test_forbidden_patterns; test_path_forbidden
+test_negation_reallows_a_path
 test_directory_and_double_star_patterns_are_not_fail_open; test_leading_slash_anchor_is_forbidden
 test_forbidden_without_workspace; test_forbidden_defaults_when_keys_are_absent; test_unsupported_list_fails_closed
 finish

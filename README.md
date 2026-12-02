@@ -153,7 +153,7 @@ verify:
 
 Required: `project.name`, `project.languages.human`, `tracker.kind`, `tracker.key` unless the kind is `none`, `code_host.kind`, and at least one `verify` command. `templates/config.yml` lists every key with its default and a comment. A key left out takes that default, so the config above still refuses `.env*`, `*.bak` and `.agent/` at commit time, and still validates the PR title as with `squash`. An explicit empty list, `[]`, stays empty. Lists are written inline (`[a, b]`), because the hooks read nothing else.
 
-The default pattern `.env*` also refuses `.env.example`. Negation is not supported: to commit `.env.example`, list exact names in `conventions.forbidden_paths` instead, such as `[.env, .env.local, "*.bak"]`.
+The default `conventions.forbidden_paths` is `[.env*, "!.env.example", "*.bak"]`: it refuses `.env*` but lets `.env.example` through. A pattern that starts with `!` re-allows what an earlier pattern refused, and the last matching pattern wins. Quote negations in the inline list.
 
 `tracker.kind` chooses where cards are published. `tracker.site` can select a Jira site when an account has several; `tracker.project` selects a GitHub Project when using that adapter. With no site configured, setup or breakdown resolves the only accessible site or asks when the choice is ambiguous. `conventions.layout` optionally names a tracked, repository-relative guide; setup can draft `.rastro/layout.md` from observed code and `templates/layout-guide.md`. The guide informs design, breakdown and audit without imposing a framework-specific folder tree on other repositories. These keys do not change the per-run gate mode.
 
