@@ -270,6 +270,25 @@ if get verify.lint_file && [ -n "$val" ]; then
   fi
 fi
 
+if get verify.requires; then
+  case $val in
+    "" | "[]") ;;
+    *)
+      if . "$lib/requires.sh" 2>/dev/null; then
+        while IFS= read -r line; do
+          [ -z "$line" ] || checks=$((checks + 1))
+        done <<<"$(rastro_config_list verify.requires 2>/dev/null)"
+        while IFS= read -r line; do
+          [ -z "$line" ] || problem "$line"
+        done <<<"$(rastro_requires_check "$root" 2>/dev/null)"
+      else
+        checks=$((checks + 1))
+        problem "could not check verify.requires: $lib/requires.sh not found"
+      fi
+      ;;
+  esac
+fi
+
 read_kind k_docs docs.kind repo
 read_kind k_domain_state domain_state.kind none
 read_kind k_review review.kind none

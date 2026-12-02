@@ -631,7 +631,31 @@ test_check_changed_paths; test_check_changed_paths_ignores_deletions; test_check
 test_check_commits_with_merge; test_check_commits_uses_branch_id; test_check_commits_skips_squash
 test_check_commits_errors; test_check_commits_is_executable
 test_hooks_noop_without_config
-test_run_verify_unit; test_run_verify_order_and_stop; test_run_verify_runs_at_repo_root
+test_run_verify_requires() {
+  local repo log
+  repo=$(new_repo)
+  init_commit "$repo"
+  log="$repo/order.log"
+  unset RASTRO_REQ_UNSET
+  write_config "$repo" $'verify:\n  unit: "echo unit >> order.log"\n  requires: [rastro-no-such-tool, env:RASTRO_REQ_UNSET, bash]'
+  run_cmd in_repo "$repo" "$HOOKS/run-verify"
+  assert_status 1 "requires missing: status"
+  assert_contains "$ERR" "rastro: verify.requires: rastro-no-such-tool is not on PATH; the verify commands need it" "requires missing: names the binary"
+  assert_contains "$ERR" "rastro: verify.requires: env RASTRO_REQ_UNSET is not set; the verify commands need it" "requires missing: names the variable"
+  assert_not_contains "$ERR" "bash is not" "requires missing: present entry not reported"
+  assert_eq "no" "$([ -f "$log" ] && echo yes || echo no)" "requires missing: no verify command runs"
+  write_config "$repo" $'verify:\n  unit: "echo unit >> order.log"\n  requires: [bash, file:.rastro/config.yml]'
+  run_cmd in_repo "$repo" "$HOOKS/run-verify"
+  assert_status 0 "requires present: status"
+  assert_eq "unit" "$(cat "$log")" "requires present: verify runs"
+  rm -f "$log"
+  write_config "$repo" $'verify:\n  unit: "echo unit >> order.log"\n  requires: []'
+  run_cmd in_repo "$repo" "$HOOKS/run-verify"
+  assert_status 0 "requires empty: status"
+  assert_eq "unit" "$(cat "$log")" "requires empty: verify runs"
+}
+
+test_run_verify_unit; test_run_verify_requires; test_run_verify_order_and_stop; test_run_verify_runs_at_repo_root
 test_run_verify_no_commands; test_run_verify_integration_when
 test_run_verify_integration_without_globs_or_base
 finish

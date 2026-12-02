@@ -32,7 +32,7 @@ test_template_parses() {
   for k in project.name project.base_branch project.languages.machine project.languages.human \
            tracker.kind tracker.key tracker.hierarchy tracker.local_dir docs.kind docs.location docs.public_portal \
            code_host.kind code_host.merge code_host.template domain_state.kind domain_state.server domain_state.schema_files \
-           verify.lint verify.typecheck verify.unit verify.integration verify.integration_when verify.lint_file verify.source_globs \
+           verify.lint verify.typecheck verify.unit verify.integration verify.integration_when verify.lint_file verify.source_globs verify.requires \
            architecture.modules architecture.layers architecture.rules architecture.golden_paths architecture.boundary_types architecture.contract_sources architecture.sensitive_data \
            domain.stateful_entities conventions.branch conventions.commit conventions.types conventions.co_author_trailer conventions.forbidden_paths \
            workspace review.kind review.rules audit.under_review_days; do
@@ -45,6 +45,8 @@ test_template_parses() {
   assert_eq ".review-rules.md" "$(rastro_config_get review.rules)" "default review.rules is markdown"
   assert_eq "docs/golden-paths/" "$(rastro_config_get architecture.golden_paths)" "default golden_paths is a folder"
   assert_eq "[]" "$(rastro_config_get architecture.boundary_types)" "default boundary_types is an empty list"
+  assert_eq "[]" "$(rastro_config_get verify.requires)" "default verify.requires is an empty list"
+  assert_eq "" "$(rastro_config_list verify.requires)" "default verify.requires lists nothing"
   assert_eq $'feat\nfix\nrefactor\nchore\ndocs\nci\nperf' "$(rastro_config_list conventions.types)" "default types"
 }
 test_unsupported_lists() {

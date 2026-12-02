@@ -68,6 +68,11 @@ verify:
   lint_file:
   # Path globs of source files; the Stop hook checks changed files that match.
   source_globs:
+  # What the verify commands need from the machine, inline: [bin:ffmpeg, env:DATABASE_URL, tcp:localhost:5432].
+  # Each entry is bin:<name> (a bare name is a bin), env:<NAME>, file:<path> or tcp:<host>:<port>. The doctor
+  # reports each missing one, and run-verify stops before any command runs. Nothing here is executed.
+  # env: is read from the hook's environment: for a variable the command loads from a dotenv file, declare file:.env.
+  requires: []
 
 architecture:
   # Module names; they become the allowed commit scopes.
