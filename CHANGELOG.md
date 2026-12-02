@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
+
+Every claim now carries proof, the verify commands declare what they need from the machine, and work can be split into dependency-aware slices run in parallel. 0.2.0 was published twice with different content; from this release on, a test keeps this changelog and the plugin version in step.
 
 - `conventions.forbidden_paths` supports `!pattern` negation (last match wins). The default is now `[.env*, "!.env.example", "*.bak"]`, so `.env.example` can be committed.
 - A test (`tests/version.test.sh`, `scripts/check-version.sh`) fails when the top released heading of this changelog differs from the version in `.claude-plugin/plugin.json`.
