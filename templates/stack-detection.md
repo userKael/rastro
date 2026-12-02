@@ -36,6 +36,16 @@ Never propose these as a verify command; show them in the detection report inste
 
 `verify.lint_file` and `verify.source_globs` never come from CI: a CI step checks the whole project, not one file. They come from the manifest sections below.
 
+`verify.requires` lists what the verify commands need from the machine. A CI workflow shows it, because CI has to provide it before the commands run:
+
+| What the workflow does | Proposal |
+|---|---|
+| declares a service container that the tests reach, such as a database on a port | `tcp:localhost:<port>` |
+| installs a tool the verify commands call, through a package manager or a setup step | `bin:<tool>` |
+| sets a variable for the step that runs a verify command, other than a CI-only value | `env:<NAME>` |
+
+Propose only what a verify command uses. The language toolchain the manifest already implies, such as `node` for `package.json`, is proposed as `bin:` only when CI installs it in a step of its own.
+
 ## package.json
 
 Detect: `scripts` in `package.json`, `tsconfig.json`, and an ESLint configuration file.

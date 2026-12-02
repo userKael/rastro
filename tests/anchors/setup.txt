@@ -41,3 +41,4 @@ ask `tracker.project` with no value proposed
 then `tracker.project_owner` with an empty value proposed
 11. `architecture.layers`, one question, with nothing proposed
 12. `architecture.boundary_types`, one question, with nothing proposed
+Then `verify.requires`: what those commands need from the machine

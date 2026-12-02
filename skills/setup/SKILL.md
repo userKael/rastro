@@ -94,7 +94,7 @@ A detected value the human has no reason to doubt is not asked: it shows in the 
 6. Choose how to open change requests. Offer the detected `code_host.kind` or `none` for local delivery. For a code host, ask `code_host.merge`, with `squash` proposed, then `code_host.template` when Step 1 found a PR template. With repo cards and no code host, explain that publication leaves an item branch for a manual merge.
 7. `domain_state.kind`: `none`, `schema-files` with `domain_state.schema_files`, or `db-mcp` with `domain_state.server` among the detected MCP servers.
 8. `project.languages.human`.
-9. The verify commands the stack did not propose, then `verify.integration` and `verify.integration_when`, which have no portable proposal.
+9. The verify commands the stack did not propose, then `verify.integration` and `verify.integration_when`, which have no portable proposal. Then `verify.requires`: what those commands need from the machine, proposed from the CI workflow as `${CLAUDE_PLUGIN_ROOT}/templates/stack-detection.md` describes. Empty is an answer.
 10. `architecture.modules`, confirming the proposal.
 11. `architecture.layers`, one question, with nothing proposed: the component types, in the order a request crosses them. Golden-path types are layers, so this answer names the types the golden paths are written for. Empty is an answer. No anticipated architecture is proposed: proposing nothing is the point.
 12. `architecture.boundary_types`, one question, with nothing proposed: the layers that cross a trust boundary. A name outside the layers is refused, and the question comes back. The security section of a golden path depends on this key. Empty is an answer.
