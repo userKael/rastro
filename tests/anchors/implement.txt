@@ -132,3 +132,5 @@ It does not replace the final whole-branch review of `superpowers:subagent-drive
 Whole-branch review: <reviewer>, <target>...<sha7>, <n> findings: <k> fixed, <m> recorded
 This review is a check, not a gate, and not the review of the PR
 | Approve the change for merge | the review port, and a human always |
+Adding a case to an existing test file is free
+never write a verdict for a test that is not red to get an edit through
