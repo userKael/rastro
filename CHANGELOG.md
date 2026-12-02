@@ -1,6 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
+
+Every claim now carries proof, the verify commands declare what they need from the machine, every gate names who closes it and every answer its author, existing tests and golden paths are held by hooks, a too-big story is cut along a SPIDR axis, and work can be split into dependency-aware slices run in parallel. 0.2.0 was published twice with different content; from this release on, a test keeps this changelog and the plugin version in step.
+
+- `conventions.forbidden_paths` supports `!pattern` negation (last match wins). The default is now `[.env*, "!.env.example", "*.bak"]`, so `.env.example` can be committed.
+- A test (`tests/version.test.sh`, `scripts/check-version.sh`) fails when the top released heading of this changelog differs from the version in `.claude-plugin/plugin.json`.
+- The doctor stays silent when the session directory is not inside a git work tree.
+- `breakdown` records a dependency graph for complete delivery slices and previews full cards before publication. Tracker adapters identify cards by a stable marker and report partial steps for recovery.
+- `implement` and `deliver` use declared prerequisites to choose branch targets. Independent slices start from the base; a multi-parent slice waits until its prerequisites land. New `implement-multiple` coordinates ready slices in isolated worktrees while keeping human gates with the coordinator.
+- `setup` offers card, document and change-request destinations by capability and can draft an optional versioned layout guide for project naming and folders.
+- Golden paths keep canonical examples instead of a growing inventory. Optional discovery globs let audit report changed candidate components without editing the golden path for each follower.
+- PR descriptions begin with a reviewer summary and actual dependency state.
+
+### Proof and real verification
+
+- Each task of an `implement` plan declares a real verification: a run with the real binary, database, build, screen or CLI, besides its tests. Task 1 is the thin path, end to end through every layer the item crosses. Its result is recorded with the commit it ran on, or as `NOT VERIFIED` with who runs what.
+- Proof or `NOT VERIFIED` is doctrine: every claim of state in a report, a handoff, a gate or a PR description carries the command and an excerpt of its output, or the `file:line`. A failure is pre-existing only when proved on the target branch. The AGENTS.md block gains a `## Proof` section.
+- New config key `verify.requires`: an inline list of what the verify commands need, as `bin:`, `env:`, `file:` or `tcp:` entries. The doctor reports each missing entry, and `run-verify` stops before any command runs, so CI cannot pass by skipping tests. Nothing is executed to check. `setup` asks for it and proposes entries from the CI workflow.
+- A review of the whole branch against its target closes every item in `implement`, inline or with subagents, recorded in the plan with its finding count. The `implement-multiple` coordinator runs a fresh-context one before publication when a worker's is missing or stale, and `deliver` sends a branch without one back to `implement`. A branch started before this change has none: run `implement` again on its item, which resumes the branch and adds the review.
 
 ### Design and slicing
 
@@ -21,26 +39,6 @@
 - Behavior change: a new Claude Code hook, `protect-tests.sh` (PreToolUse on Write, Edit and MultiEdit), denies an edit that changes or removes a line of an existing test without that verdict (an Edit or MultiEdit is judged by its effect on the file, a Write by whether every current line survives in order), and `pre-commit` refuses a staged change that deletes a line, a binary change, a deletion or a rename of one, for every agent and for people. `deliver` lists each verdict in the PR.
 - Behavior change: every change to a golden path file, an extension, a move to an automated check and a maintenance edit included, goes through the golden-path review gate, which the person closes even in a continuous run. `pre-commit` refuses a golden path file until `rulings.md` records the person's answer as `- Golden path \`<path>\` <version>, implement: <answer>. By: human, <name>.` With subagents, the draft stays uncommitted until that gate.
 - Installed projects get the new `pre-commit` and `hooks/lib/protect.sh` when `setup` runs again.
-
-## 0.3.0
-
-Every claim now carries proof, the verify commands declare what they need from the machine, and work can be split into dependency-aware slices run in parallel. 0.2.0 was published twice with different content; from this release on, a test keeps this changelog and the plugin version in step.
-
-- `conventions.forbidden_paths` supports `!pattern` negation (last match wins). The default is now `[.env*, "!.env.example", "*.bak"]`, so `.env.example` can be committed.
-- A test (`tests/version.test.sh`, `scripts/check-version.sh`) fails when the top released heading of this changelog differs from the version in `.claude-plugin/plugin.json`.
-- The doctor stays silent when the session directory is not inside a git work tree.
-- `breakdown` records a dependency graph for complete delivery slices and previews full cards before publication. Tracker adapters identify cards by a stable marker and report partial steps for recovery.
-- `implement` and `deliver` use declared prerequisites to choose branch targets. Independent slices start from the base; a multi-parent slice waits until its prerequisites land. New `implement-multiple` coordinates ready slices in isolated worktrees while keeping human gates with the coordinator.
-- `setup` offers card, document and change-request destinations by capability and can draft an optional versioned layout guide for project naming and folders.
-- Golden paths keep canonical examples instead of a growing inventory. Optional discovery globs let audit report changed candidate components without editing the golden path for each follower.
-- PR descriptions begin with a reviewer summary and actual dependency state.
-
-### Proof and real verification
-
-- Each task of an `implement` plan declares a real verification: a run with the real binary, database, build, screen or CLI, besides its tests. Task 1 is the thin path, end to end through every layer the item crosses. Its result is recorded with the commit it ran on, or as `NOT VERIFIED` with who runs what.
-- Proof or `NOT VERIFIED` is doctrine: every claim of state in a report, a handoff, a gate or a PR description carries the command and an excerpt of its output, or the `file:line`. A failure is pre-existing only when proved on the target branch. The AGENTS.md block gains a `## Proof` section.
-- New config key `verify.requires`: an inline list of what the verify commands need, as `bin:`, `env:`, `file:` or `tcp:` entries. The doctor reports each missing entry, and `run-verify` stops before any command runs, so CI cannot pass by skipping tests. Nothing is executed to check. `setup` asks for it and proposes entries from the CI workflow.
-- A review of the whole branch against its target closes every item in `implement`, inline or with subagents, recorded in the plan with its finding count. The `implement-multiple` coordinator runs a fresh-context one before publication when a worker's is missing or stale, and `deliver` sends a branch without one back to `implement`. A branch started before this change has none: run `implement` again on its item, which resumes the branch and adds the review.
 
 ## 0.2.0
 
