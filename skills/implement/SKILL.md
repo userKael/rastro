@@ -271,7 +271,7 @@ When subagents run, each task's implementer and reviewer use the model its tier 
 
 The handoff of this skill replaces the branch-finishing step of `superpowers:subagent-driven-development` and `superpowers:executing-plans`. It does not replace the final whole-branch review of `superpowers:subagent-driven-development`: that review still runs, and it serves as `### Whole-branch review` when it read the whole diff against the target. In a continuous run, never enter `superpowers:finishing-a-development-branch`: invoke `deliver`.
 
-**Gate — plan for <id>: execute it as announced?** Class: fork. Mode: confirmation. State:
+**Gate — plan for <id>: execute it as announced?** Class: fork. Mode: confirmation. Closes: human or coordinator. State:
 
 | | |
 |---|---|
@@ -330,7 +330,7 @@ A golden path moves from `verified_by: review` to `"automated: <command>"` (quot
 
 The person implementing the task defines the golden path with the agent, at the golden-path review gate:
 
-**Gate — golden path `<id>` <version> drafted: do these decisions hold?** Class: deliberation. Mode: decision. State, a two-column table:
+**Gate — golden path `<id>` <version> drafted: do these decisions hold?** Class: deliberation. Mode: decision. Closes: human. State, a two-column table:
 
 | | |
 |---|---|
@@ -367,7 +367,7 @@ Raise it when any of these holds:
 - the workaround changes global configuration, rollback semantics or migration order;
 - the alternatives have different operational consequences for whoever runs production.
 
-**Gate — <the constraint in one line>: which path do I take?** Class: fork. Mode: decision. State:
+**Gate — <the constraint in one line>: which path do I take?** Class: fork. Mode: decision. Closes: human. State:
 
 | | |
 |---|---|
@@ -386,7 +386,7 @@ A subagent never raises this gate. The subagent that meets the constraint fills 
 
 Execution can find what the reconciliation did not: the code this task needs breaks a decision or a checklist item of a `current` golden path. That is a gate, never a silent choice: otherwise the code that lands first becomes the precedent by default.
 
-**Gate — <component> contradicts golden path `<id>`: which one changes?** Class: fork. Mode: decision. State:
+**Gate — <component> contradicts golden path `<id>`: which one changes?** Class: fork. Mode: decision. Closes: human. State:
 
 | | |
 |---|---|

@@ -74,7 +74,7 @@ Refresh readiness and target using `implement` § Resolve readiness and target. 
 - The Context section of the PR carries only links that outlive the workspace: the item, and the design doc with its version and date.
 - When the parent declared in the design doc differs from the item's real parent, record the divergence in the PR description. Do not propagate it.
 
-**Gate — traceability of <id>: is this the right context?** Class: fork. Mode: confirmation. State:
+**Gate — traceability of <id>: is this the right context?** Class: fork. Mode: confirmation. Closes: human or coordinator. State:
 
 | Field | Value |
 |---|---|
@@ -289,7 +289,7 @@ Who runs the row:
 - A push with lease after a Step 3 rewrite stops at the gate below even in a continuous run: the warning to whoever follows the branch is the person's to hear.
 - Without that skill, raise the gate below, then run the row.
 
-**Gate — PR for <id>: push <branch> and open the PR, or update its description?** Class: fork. Mode: confirmation. State:
+**Gate — PR for <id>: push <branch> and open the PR, or update its description?** Class: fork. Mode: confirmation. Closes: human or coordinator. State:
 
 | | |
 |---|---|
@@ -323,7 +323,7 @@ Refresh the graph and readiness from `implement` Stage 1 after recording this PR
 
 Print the title, then the state only:
 
-**Gate — PR <ref> open: stop for review or continue to <next id>?** Class: fork. Mode: confirmation.
+**Gate — PR <ref> open: stop for review or continue to <next id>?** Class: fork. Mode: confirmation. Closes: human or coordinator.
 
 | | |
 |---|---|

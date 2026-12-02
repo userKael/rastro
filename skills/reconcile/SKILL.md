@@ -176,7 +176,7 @@ Stop. Do not slice, do not plan, do not write code.
 
 Each `D-n` needs its own answer, so the decision is a table, not a question widget. Print the title, then the tables, in `project.languages.human`:
 
-**Gate — reconciliation of <id>: do I close the decisions as recommended?** Class: deliberation. Mode: decision.
+**Gate — reconciliation of <id>: do I close the decisions as recommended?** Class: deliberation. Mode: decision. Closes: human.
 
 ```markdown
 | | |
@@ -226,7 +226,7 @@ When the log is not empty, append the revalidation block of `${CLAUDE_PLUGIN_ROO
 
 Closed decisions do not reopen unless the delta contradicts them. When a commit contradicts a closed `D-n`, stop and raise a deliberation gate again. Print the title, then the tables, in `project.languages.human`:
 
-**Gate — revalidation of <id>: do the contradicted decisions still hold after <sha7>?** Class: deliberation. Mode: decision.
+**Gate — revalidation of <id>: do the contradicted decisions still hold after <sha7>?** Class: deliberation. Mode: decision. Closes: human.
 
 ```markdown
 | | |

@@ -339,7 +339,7 @@ Freeze the packet at `<workspace>/breakdown-<slug>/publication/` with a fresh ra
 
 Stop. Nothing has been created yet. Print the title, state, graph proposal and complete publication preview:
 
-**Gate — slicing of <slug> proposed: create the items?** Class: fork. Mode: confirmation.
+**Gate — slicing of <slug> proposed: create the items?** Class: fork. Mode: confirmation. Closes: human or coordinator.
 
 ```markdown
 | | |
@@ -436,7 +436,7 @@ Write the top item id, or the flat graph's publication id, on the `item:` line o
 
 Print the title, then the state, with the created ids linked:
 
-**Gate — <id> created: implement <ready slice / the item> now?** Class: fork. Mode: confirmation.
+**Gate — <id> created: implement <ready slice / the item> now?** Class: fork. Mode: confirmation. Closes: human or coordinator.
 
 ```markdown
 | | |

@@ -170,9 +170,26 @@ check_gate_modes() {
   while IFS= read -r entry; do
     lineno=${entry%%:*}
     text=${entry#*:}
+    text=${text%$'\r'}
     case $text in
       *'Class: '*'Mode: confirmation.'* | *'Class: '*'Mode: decision.'* | *'Class: '*'Mode: team.'*) ;;
-      *) _assert_fail "skills/$skill/SKILL.md:$lineno: gate does not declare its mode next to its class" "gate: ${text%$'\r'}" ;;
+      *)
+        _assert_fail "skills/$skill/SKILL.md:$lineno: gate does not declare its mode next to its class" "gate: $text"
+        continue
+        ;;
+    esac
+    case $text in
+      *'Mode: '*'. Closes: human.'* | *'Mode: '*'. Closes: human or coordinator.'*) ;;
+      *'Mode: decision. Closes: human for one-way rows, human or coordinator for two-way rows.'*) ;;
+      *)
+        _assert_fail "skills/$skill/SKILL.md:$lineno: gate does not declare who closes it after its mode" "gate: $text"
+        continue
+        ;;
+    esac
+    case $text in
+      *'Mode: decision. Closes: human or coordinator.'* | *'Mode: team. Closes: human or coordinator.'*)
+        _assert_fail "skills/$skill/SKILL.md:$lineno: a decision or team gate closes by a human only" "gate: $text"
+        ;;
     esac
   done < <(grep -n -e '^\*\*Gate —' "$file")
 }
