@@ -125,6 +125,25 @@ test_work_item_carries_human_execution() {
   assert_eq ok "$verdict" "templates/work-item.md: each human D-n carries executor, environments, when, rollback, verification, then the artifact in a fence"
 }
 
+test_work_item_opens_for_people() {
+  local verdict
+  require_file work-item.md || return 0
+  require_all work-item.md 'As <observer>, I want <the change, in plain words>, so that <what it gives them>.' \
+    'Left out: <what this item does not do, in plain words>'
+  verdict=$(awk '
+    /^```/ { fenced = !fenced; next }
+    fenced { next }
+    NR == 1 && $0 == "---" { fm = 1; next }
+    fm && $0 == "---" { fm = 0; next }
+    fm { next }
+    /^## / { if (!people) print "technical heading before the part for people"; else if (!marker) print "marker inside a headed section"; else print "ok"; done = 1; exit }
+    /^As <observer>/ { people = 1 }
+    /^Rastro-Publication:/ { marker = 1 }
+    END { if (!done) print "no technical heading" }
+  ' "$tpl/work-item.md")
+  assert_eq ok "$verdict" "templates/work-item.md: the part for people and the publication marker come before the first technical heading"
+}
+
 test_design_doc() {
   require_all design-doc.md \
     '### DT-01 —' '**Decided:**' '**Consequence:**' '**Verifiable in:**' 'Why (b) lost' \
@@ -288,6 +307,7 @@ test_reconciliation_has_five_sections
 test_reconciliation_not_sized_has_evidence
 test_work_item
 test_work_item_carries_human_execution
+test_work_item_opens_for_people
 test_design_doc
 test_design_doc_reading_counts
 test_plan

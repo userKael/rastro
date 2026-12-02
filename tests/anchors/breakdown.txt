@@ -95,3 +95,4 @@ make S-01 the thin path
 Task 1 is the thin path of its plan
 | Size | <1 system, 1 deliverable / TOO BIG:
 the size check passes
+**Opening for people:**

@@ -7,6 +7,12 @@ sources: [<design doc reference>, <other source>]
 ---
 
 > **Template.** Delete this note when filling in. With `tracker: local` this file lives in `tracker.local_dir`, frontmatter included. With another tracker there is no frontmatter: the tracker holds id, type and parent, and the sections below are the item description. The item has no status field, because the state comes from the artifacts (the state table in `AGENTS.md`) and a status field would be a second source. Write the headings in `project.languages.human`; `## Reconciliation`, `## Acceptance criteria` and `## Delivery dependencies` stay literal, so skills and adapters can find the sections by title. The example ids use the default key `W` and 3 digits: the id of an item is `<tracker.key>-<nnn>`. Never cite a workspace path anywhere in the item.
+>
+> The item opens with a short part for people, with no heading, before the publication marker and the technical sections: who it is for and why, in plain words, and what it leaves out. It restates the observer and the assertion; it adds no fact the sections below do not hold, and it names no file, symbol or path. A bug writes the contract and what happens instead: `<Observer> expects <contract>; today <what happens>.` It stays out of headed sections, so `write_section` never touches it, and it follows any line the tracker adapter requires first, such as the parent line of `tracker/github`. Skills and adapters read only the headed sections below.
+
+As <observer>, I want <the change, in plain words>, so that <what it gives them>.
+
+Left out: <what this item does not do, in plain words>
 
 Rastro-Publication: <publication_id>/<card_key>
 

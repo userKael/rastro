@@ -403,6 +403,7 @@ Read `.rastro/adapters/tracker/<kind>.md` when it exists, otherwise `${CLAUDE_PL
 
 Write it from `${CLAUDE_PLUGIN_ROOT}/templates/work-item.md`, in `project.languages.human`. `## Reconciliation` stays literal. A task or a bug with no subtasks gets the same description.
 
+- **Opening for people:** two or three plain lines, with no heading, above the technical sections: "As <observer>, I want <the change>, so that <what it gives them>", or for a bug the contract and what happens instead, then what the item leaves out. It restates H1 and H2 for a person who will not read the tables. No file, symbol or path. A subtask needs none: its summary, `PR <N> — <artifact>: <consequence>`, already is one.
 - **Context:** 2 to 4 lines on why the item exists. It points to the source and never repeats the design doc.
 - **Observer and assertion:** H1 and H2.
 - **Scope:** H4, plus the declared scope of the reconciliation, with the paths of its `exists` and `changes` items. `implement` filters the delta revalidation by this list. For the walking skeleton, whose modules are "none yet", the list is the paths the skeleton creates, one per component, so the delta revalidation has a path and `implement` never stops to ask for one.
