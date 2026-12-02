@@ -209,6 +209,38 @@ test_precommit_golden_path_folder_from_config() {
   assert_contains "$ERR" "golden path changed without its gate: patterns/service.md" "configured folder: its file is checked"
   assert_not_contains "$ERR" "docs/golden-paths/port.md" "configured folder: the default folder is not"
 }
+test_precommit_allows_added_lines() {
+  local repo
+  repo=$(protect_repo)
+  printf 'x\nit("b")\n' >"$repo/tests/a.test.ts"
+  git -C "$repo" add -- tests/a.test.ts
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 0 "existing test with added lines only: status"
+  assert_eq "" "$OUT$ERR" "existing test with added lines only: silent"
+}
+test_precommit_refuses_removed_line() {
+  local repo
+  repo=$(protect_repo)
+  printf 'it("b")\n' >"$repo/tests/a.test.ts"
+  git -C "$repo" add -- tests/a.test.ts
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 1 "existing test with a removed line: status"
+  assert_contains "$ERR" "existing test changed without a verdict: tests/a.test.ts" "removed line: named"
+  assert_contains "$ERR" "Adding lines to an existing test file is free" "removed line: the message says what is free"
+}
+test_precommit_binary_test_fixture_needs_verdict() {
+  local repo
+  repo=$(protect_repo)
+  printf 'a\000b' >"$repo/tests/data.bin"
+  git -C "$repo" add -- tests/data.bin
+  commit "$repo" "binary fixture"
+  git -C "$repo" branch -q -f main HEAD
+  printf 'a\000bc' >"$repo/tests/data.bin"
+  git -C "$repo" add -- tests/data.bin
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 1 "binary fixture changed: status"
+  assert_contains "$ERR" "existing test changed without a verdict: tests/data.bin" "binary fixture changed: named"
+}
 readme_config() {
   awk '
     { sub(/\r$/, "") }
@@ -720,6 +752,8 @@ test_precommit_allows_source
 test_precommit_path_with_space; test_precommit_lists_every_forbidden_path; test_precommit_non_ascii_name
 test_precommit_allows_deletion; test_precommit_first_commit_on_unborn_branch
 test_precommit_refuses_existing_test_without_verdict; test_precommit_refuses_renamed_test_without_verdict
+test_precommit_allows_added_lines; test_precommit_refuses_removed_line
+test_precommit_binary_test_fixture_needs_verdict
 test_precommit_allows_new_tests; test_precommit_refuses_golden_path_without_gate
 test_precommit_golden_path_folder_from_config; test_precommit_test_globs_block_list_fails_closed
 test_precommit_defaults_when_keys_are_absent; test_precommit_explicit_empty_means_empty

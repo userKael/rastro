@@ -117,3 +117,77 @@ rastro_protect_gp_record() {
   [ -n "$seen" ] || return 1
   printf '%s\n' "$seen"
 }
+
+_RASTRO_ADDITIVE_AWK='
+function slurp(f,    s, r) {
+  s = ""
+  r = (getline s < f)
+  close(f)
+  return (r > 0 ? s : "")
+}
+function replace_every(s, o, nw,    out, p) {
+  out = ""
+  while ((p = index(s, o)) > 0) {
+    out = out substr(s, 1, p - 1) nw
+    s = substr(s, p + length(o))
+  }
+  return out s
+}
+BEGIN {
+  RS = "\001"
+  orig = slurp(cur)
+  if (n_content > 0) final = slurp(dir "/content.1")
+  else if (n_old > 0 && n_old == n_new) {
+    every = 0
+    for (k = 1; k <= n_all; k++) if (slurp(dir "/replace_all." k) == "true") every = 1
+    final = orig
+    for (i = 1; i <= n_old; i++) {
+      o = slurp(dir "/old_string." i)
+      nw = slurp(dir "/new_string." i)
+      p = (o == "" ? 0 : index(final, o))
+      if (!p) { print "no"; exit }
+      if (every) final = replace_every(final, o, nw)
+      else final = substr(final, 1, p - 1) nw substr(final, p + length(o))
+    }
+  } else { print "no"; exit }
+  na = split(orig, a, "\n")
+  nb = split(final, b, "\n")
+  j = 1
+  for (k = 1; k <= nb && j <= na; k++) if (b[k] == a[j]) j++
+  print (j > na ? "yes" : "no")
+}
+'
+
+# rastro_protect_additive CURRENT INPUT: status 0 when the Write, Edit or
+# MultiEdit in INPUT, a hook payload, keeps every line of the file CURRENT, in
+# order: a pure addition, such as a new test case. An Edit counts by its effect
+# on the file, so new text that merely contains the old text but changes a line
+# is not an addition. When any edit of a MultiEdit sets replace_all, every edit
+# is applied to all occurrences. Needs json.sh.
+rastro_protect_additive() {
+  local tmp counts key n n_old=0 n_new=0 n_content=0 n_all=0 out
+  tmp=$(mktemp -d) || return 1
+  counts=$(rastro_json_dump "$tmp" old_string new_string content replace_all <<<"$2") || counts=""
+  while read -r key n; do
+    case $key in
+      old_string) n_old=$n ;;
+      new_string) n_new=$n ;;
+      content) n_content=$n ;;
+      replace_all) n_all=$n ;;
+    esac
+  done <<<"$counts"
+  out=$(LC_ALL=C awk -v cur="$1" -v dir="$tmp" -v n_old="$n_old" -v n_new="$n_new" \
+    -v n_content="$n_content" -v n_all="$n_all" "$_RASTRO_ADDITIVE_AWK" </dev/null) || out=""
+  rm -rf "$tmp"
+  [ "$out" = yes ]
+}
+
+# rastro_protect_staged_additive PATH: status 0 when PATH is in the index and
+# its staged diff against HEAD adds lines and deletes none. A binary diff, a
+# deletion and a type change are not additions.
+rastro_protect_staged_additive() {
+  local added="" deleted="" rest
+  git cat-file -e ":$1" 2>/dev/null || return 1
+  read -r added deleted rest < <(git diff --cached --numstat --no-renames -- "$1") || true
+  [ "$deleted" = 0 ] && [ -n "$added" ] && [ "$added" != - ]
+}
