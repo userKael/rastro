@@ -40,7 +40,7 @@ fi
 if [ "$tests_refused" -eq 1 ]; then
   cat >&2 <<EOF
 rastro: commit refused. An existing test changes only after a written verdict.
-Write it in $ws/<item id>/rulings.md, with each file on the last line, then commit again:
+Write it in $ws/<item id>/rulings.md, naming each file on its "I will edit:" line, then commit again:
 
 VERDICT — <test file>::<case name>
 Wrong artifact: test | code | design doc

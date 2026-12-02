@@ -254,7 +254,7 @@ test_execution_mode_section() {
   need "execution mode" 'Pending human execution' "$body"
   need "execution mode" 'A continuous run passes gates only.' "$body"
   need "execution mode" 'every change to a golden path stops for the person' "$body"
-  need "execution mode" 'A one-way `D-n` always stops.' "$body"
+  need "execution mode" 'A one-way `D-n` with an agent executor always stops: no agent closes it.' "$body"
   need "execution mode" 'Execution mode: <stop at every gate | continuous>, chosen <date> for <top item>.' "$body"
   need "gate anatomy" 'declares its class and its mode' "$(section "Gate anatomy")"
   need "flow section" 'in a continuous run, at the start' "$(section "Where you are in the flow")"

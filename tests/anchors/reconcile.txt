@@ -67,5 +67,5 @@ The CI file of the skeleton is infrastructure: it has no layer type and no golde
 When in doubt, the decision is one-way.
 the quick-exit row never does, so an irreversible decision never hides in a group
 Never write the person as the author of an answer the agent chose.
-Any open one-way `D-n` stops the run at this gate.
+Any open one-way `D-n` with an agent executor stops the run at this gate.
 Closes: human for one-way rows, human or coordinator for two-way rows.
