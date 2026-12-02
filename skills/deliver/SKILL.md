@@ -28,7 +28,7 @@ Steps 0 to 10 run in order, then the continuity gate. This skill does not write 
 
 `AGENTS.md` › the team profile › the defaults of this skill › the superpowers defaults. That order governs rules and conventions.
 
-Doctrine is not overridable: not by a profile, not by AGENTS.md, not by any other skill. In this skill, doctrine is: every gate stops by default, the final verification gate is absolute, the `file:line` anchor backs every claim, and agent artifacts are never versioned or cited.
+Doctrine is not overridable: not by a profile, not by AGENTS.md, not by any other skill. In this skill, doctrine is: every gate stops by default, the final verification gate is absolute, every claim carries its proof (the command and an excerpt of its output, or the `file:line`) or says `NOT VERIFIED`, no PR opens without the whole-branch review of `implement`, and agent artifacts are never versioned or cited.
 
 The rules at `architecture.rules` and the conventions in the AGENTS.md block precede this skill. It cites them by rule ID or by section title, and never copies their text: a copied rule drifts from its source.
 
@@ -43,6 +43,7 @@ This skill is the preprocessor of PR creation. In a run that stops at every gate
 5. Never pretend the link exists. A link that was not created is reported as not created.
 6. Verification numbers come from a real run on the current revision. The PR description is the only source of those numbers.
 7. Known debt in a rule is never precedent, and this skill never adds to it.
+8. Never write a claim of state in the PR description, a gate or a report without its proof: the command and an excerpt of its output, or the `file:line`. What has no proof is written `NOT VERIFIED`, with what would prove it, and is never counted as a pass.
 
 ## Step 0 — Traceability context
 
@@ -54,6 +55,7 @@ Collect and print these fields before anything else:
 | Parent item | `read_item` on the parent | when there is one |
 | Design doc | provenance header of `<workspace>/<id>/design-doc.md`, the frozen copy: link, version, capture date | when there is one |
 | Plan | `<workspace>/<id>/plan.md` | yes |
+| Whole-branch review | `## Whole-branch review` of the plan | yes |
 | Reconciliation | `<workspace>/<id>/reconciliation.md`, or the parent's `## Reconciliation` | when there was one |
 | Slice and dependencies | item graph and `<workspace>/<id>/delivery.md` | for graph items |
 | Target and evidence | recorded target, current ref and prerequisite state | yes |
@@ -68,6 +70,7 @@ The branch is pushed when `git ls-remote --heads origin <branch>` prints it. A P
 Refresh readiness and target using `implement` § Resolve readiness and target. Record the actual target of an open PR. If its prerequisite moved, merged or closed, re-evaluate it. For a changed target or head, show the diff and ancestry against the intended target and resolve drift before Step 1. In particular, a squash merge may require cleaning the branch comparison before retargeting. Do not rewrite an open PR's history. Take any target or scope change to a decision gate. Use the code-host adapter to retarget when supported, otherwise request the manual retarget or an approved replacement. Verify the actual target and run scope, commit and final verification against it before handoff. If the necessary evidence or a clean comparison is unavailable, pause the delivery.
 
 - The plan is not versioned. What lasts is its content, transposed into the PR description in Step 5. If `<workspace>/<id>/plan.md` does not exist, stop. Either the execution did not go through `implement`, or the workspace was deleted too early, and without the plan there is nothing to transpose.
+- When the plan has no `## Whole-branch review`, or the commit it reviewed is not on this branch, stop and send the branch back to `implement`, to its whole-branch review. A review of each task does not replace it. A commit added after it only to answer the review of an open PR does not reopen it: the PR review covers that commit.
 - The Context section of the PR carries only links that outlive the workspace: the item, and the design doc with its version and date.
 - When the parent declared in the design doc differs from the item's real parent, record the divergence in the PR description. Do not propagate it.
 
@@ -184,13 +187,13 @@ Use `## Rule self-check` only when Step 6 leaves a ⚠. With a custom template, 
 Rules by section:
 
 - **Pending human execution.** From the `[HUMAN]` tasks of the plan: per environment, what already ran and what has not. Write that a step ran only when the person who ran it confirmed it. When the merge depends on a step not yet run, this section goes at the top, because it decides whether the PR can merge. Remove it whole when the plan had no `[HUMAN]` task.
-- **Reviewer summary.** Lead with the outcome and what reviewers should focus on, plus the verification result and any merge blocker. Keep it to three short bullets. A blocking human action remains at the top.
+- **Reviewer summary.** Lead with the outcome and what reviewers should focus on, plus the verification result and any merge blocker. Keep it to three short bullets. A blocking human action remains at the top. A real verification that ended `NOT VERIFIED` is named in the verification bullet, never folded into a pass.
 - **Dependency state.** Show the effective target and the declared prerequisites with links or evidence, including any unmerged code or human steps. Retain the summary and dependency state at the top even when a project profile customizes later sections.
 - **Context.** The Step 0 fields, with no placeholder and no "to be defined". The design doc enters as link, version and date, never as content. The plan enters as content in the collapsed block at the end, never as a path. When this PR adds or changes a design doc, Context also carries three counts of that document: required sections, optional sections and `DT-nn`. Each count comes with the count of the previous version, both taken from the materialized markdown.
 - **What this PR delivers.** The contract and its edge: changed signatures, new fields, error statuses. When the error contract of the design doc differs from what the code maps, the implementation wins, and the divergence is recorded here.
 - **Closed decisions.** By ID. A decision taken during implementation that is not in the design doc is marked new.
 - **Risks and rollback.** The order that cannot be inverted, the compensation, and what happens when the change fails halfway.
-- **Verification.** The exact numbers from Step 8, never a checkbox.
+- **Verification.** The exact numbers from Step 8, never a checkbox. One row per real verification of the plan, with the commit it ran on, or `NOT VERIFIED` with who runs what. One row with the whole-branch review: its reviewer, the range it read and its count of findings, fixed and recorded.
 - **Next PRs.** Only directly related slices that are ready or waiting. Show their actual prerequisite keys and current state.
 - **Reconciliation.** Link to the holder when a tracker publishes it. With `tracker: none`, include the five tables and any reviewed human-execution blocks here. Collapse the full content when supported.
 - **Divergences from the design doc.** Transposed from `reconciliation.md`. Without it the reviewer rereads the design doc and concludes the PR is wrong.
@@ -239,7 +242,7 @@ When the file is absent and there was no subagent execution, remove the section 
 
 ## Step 8 — Final verification
 
-Run the configured commands in this order and capture their output: `verify.lint`, `verify.unit`, `verify.typecheck`. Also run `verify.integration` when a path in `git diff --name-only <target>...HEAD` matches `verify.integration_when`. A key left empty is reported as not configured, never as passed.
+Check the machine first: run `bash "${CLAUDE_PLUGIN_ROOT}/hooks/claude/doctor.sh"` and read its `verify.requires` lines. Then run the configured commands in this order and capture their output: `verify.lint`, `verify.unit`, `verify.typecheck`. Also run `verify.integration` when a path in `git diff --name-only <target>...HEAD` matches `verify.integration_when`. A key left empty is reported as not configured, never as passed.
 
 Extract the exact numbers from the output: test suites, tests, and the coverage line when the unit command prints one. They go to `## Verification`.
 
@@ -248,7 +251,10 @@ Extract the exact numbers from the output: test suites, tests, and the coverage 
 - A red lint is fixed in the code, never by disabling the rule.
 - A red test follows `## Failing tests` in the AGENTS.md block: the verdict comes before any edit. It is never fixed by skipping, focusing or excluding a test, or by widening a mock or a fixture.
 - A red type check is fixed in the code, never by an ignore comment, an escape-hatch type or a non-null assertion. An inventoried suppression debt only shrinks.
-- A command already red before this branch: prove it on `<target>` in a temporary worktree, never with `git stash`. Run `tmp=$(mktemp -d)` and `git worktree add --detach "$tmp/target" <target>`, rerun the command inside `$tmp/target`, then `git worktree remove --force "$tmp/target"`. A failure caused by the fresh worktree itself, such as missing dependencies, proves nothing. Record a proven pre-existing failure in `## Recorded debt`. Only then does the gate pass for that command.
+- A configured command that cannot run here because an entry of `verify.requires` is missing is not green either. Stop at this gate and name the entry. The person fixes the machine, or chooses to let CI run the command; the push gate then says so, and `ci_status` after the push is its proof.
+- A command already red before this branch: prove it on `<target>` in a temporary worktree, never with `git stash` and never by comparison with another branch. Run `tmp=$(mktemp -d)` and `git worktree add --detach "$tmp/target" <target>`, rerun the command inside `$tmp/target`, then `git worktree remove --force "$tmp/target"`. A failure caused by the fresh worktree itself, such as missing dependencies, proves nothing. Record a proven pre-existing failure in `## Recorded debt`. Only then does the gate pass for that command.
+
+Copy the result of each real verification from the plan, with the commit it ran on. A result taken on an earlier commit than the head is reported with that commit, never as a result on this revision. A real verification that ended `NOT VERIFIED` stays so in `## Verification`, with who runs what: it neither closes nor blocks this gate, and the reviewer summary names it.
 
 Coverage is not evidence of behavior. A mock that returns a complete fixture hides code that wipes a field, and a guard on the wrong field passes a full suite. When the PR touches an integration with an external system, `## Verification` says whether it was tested by hand against that system, and what is still not exercised. For a component whose type is in `architecture.boundary_types`, list there each real-system scenario of its golden path: run and passed, or not run, with the reason.
 
@@ -361,6 +367,8 @@ A subagent never raises a gate of this skill. It returns the state as text and e
 - A trailer with a model name copied from an example instead of the real model of the session.
 - A code comment that breaks `### Comments in code` under `## Delivery conventions` in the AGENTS.md block.
 - `## Verification` with a checkbox instead of a number, or with a number from an earlier push.
+- A claim with no proof that does not say `NOT VERIFIED`, or a `NOT VERIFIED` counted as a pass.
+- Opening a PR whose plan has no whole-branch review.
 - Reporting completion with a red check.
 - A suppression used to close a gate.
 - Pushing without the plan in the workspace.

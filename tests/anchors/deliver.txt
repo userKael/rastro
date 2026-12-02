@@ -67,3 +67,17 @@ list there each real-system scenario of its golden path
 A ready sibling can start even when another sibling is blocked.
 current golden path with `verified_by: review` is a candidate for an automated check when at least two compatible components have been verified
 A batch worker returns this delivery block
+| Whole-branch review | `## Whole-branch review` of the plan | yes |
+stop and send the branch back to `implement`, to its whole-branch review
+A commit added after it only to answer the review of an open PR does not reopen it
+Never write a claim of state in the PR description, a gate or a report without its proof
+is never counted as a pass
+A real verification that ended `NOT VERIFIED` is named in the verification bullet, never folded into a pass.
+One row per real verification of the plan, with the commit it ran on
+read its `verify.requires` lines
+because an entry of `verify.requires` is missing is not green either
+`ci_status` after the push is its proof
+never by comparison with another branch
+never as a result on this revision
+it neither closes nor blocks this gate
+Opening a PR whose plan has no whole-branch review.
