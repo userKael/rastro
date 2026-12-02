@@ -53,7 +53,10 @@ ${CLAUDE_PLUGIN_ROOT}/templates/golden-path.md
 `docs/golden-paths/` when the key is absent or empty
 The golden path lands in the same task as its instance
 returns the review-gate rows as text
-the main session raises the review gate before it dispatches the next task
+The main session raises the review gate before it dispatches the next task
+the subagent commits the instance alone, leaves the drafted golden path uncommitted
+This gate closes by the person only, and it stops in a continuous run even with no decision row.
+`pre-commit` refuses a staged golden path file that no such line names
 ### Footprint and tier of each task
 When that table says "not measured", every task is `standard` and the plan says the tiers are not calibrated.
 Actual: <n> lines in <k> files
@@ -70,7 +73,7 @@ which one changes?** Class: fork. Mode: decision.
 the top item is the parent, or the item itself when it has no parent
 ### Inline or subagents
 A `[HUMAN]` task that blocks a remaining task stops execution there
-Never overwrite the file: a continuous run may already have written its confirmations there.
+Never overwrite the file: a continuous run may already have written its confirmations there
 Leave each `- Continuous run,` line as it is
 In a continuous run, invoke it with the id.
 except its execution handoff: this skill's plan gate replaces it.
@@ -86,7 +89,10 @@ writes `## Security` from the reference the template names and a real-system sce
 at least one scenario against the real system, without mocks
 when that `DT-nn` says the type crosses a trust boundary
 only in a task that writes the check, never in the task of its first instance
-This change adds no decision, so it raises no review gate.
+This change adds no decision, but it changes the golden path, so it raises the review gate with no decision row
+Each one-way `D-n` needs its own answer from the person, and no agent closes it, whatever the person delegated.
+the agent harness denies the edit and `pre-commit` refuses the commit until a verdict names the file
+- **Plan gate:** <option>, <YYYY-MM-DD>. By: <author>.
 | Boundary type |
 | Threat | Control | Verified by |
 A boundary type keeps at least one threat.
@@ -103,3 +109,35 @@ Legacy items.
 A display ordinal can locate a card but does not authorize a new stack.
 A code slice whose linked PR is merged and whose resulting change is confirmed on the project base is complete; do not dispatch it again.
 For an in-progress slice this refreshes its target for `deliver`; it does not authorize another branch or worker
+### Real verification in each task
+Task 1 is the thin path: the simplest behavior of the item, end to end through every layer the item crosses
+"The tests cover it" is not a reason.
+That is settled at the plan gate, never discovered at the handoff.
+Run the task's real verification on that commit and fill its **Result** in `plan.md`
+When it fails, the tests missed something: write a test that fails the same way
+| Real verification | <n> tasks run it, <k> end `NOT VERIFIED`, <m> `none` |
+### Proof of every claim
+A fact with no proof is written `NOT VERIFIED`, followed by what would prove it.
+A summary never rounds a `NOT VERIFIED` up to a pass.
+Never state a fact about the system without its proof
+Never hand off without the whole-branch review.
+read its `verify.requires` lines
+never by comparison with another branch
+### Whole-branch review
+`git diff <target>...HEAD`
+the record says `same session`
+A finding without one goes back to the reviewer, never into a fix.
+then run `### Verification before any claim of done` again
+It does not replace the final whole-branch review of `superpowers:subagent-driven-development`
+Whole-branch review: <reviewer>, <target>...<sha7>, <n> findings: <k> fixed, <m> recorded
+This review is a check, not a gate, and not the review of the PR
+| Approve the change for merge | the review port, and a human always |
+### Approved skeleton (optional)
+It is optional and chosen per item
+No config key turns it on or off, and a continuous run never chooses it on its own.
+Do not commit it: its tests fail by design
+does this shape hold?** Class: fork. Mode: decision.
+A change to an approved signature is a discovered constraint
+**Skeleton first**
+Adding a case to an existing test file is free
+never write a verdict for a test that is not red to get an edit through

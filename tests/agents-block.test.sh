@@ -186,13 +186,33 @@ test_gate_anatomy() {
   need "gate anatomy" 'Never print the same question twice' "$body"
   need "gate anatomy" 'A subagent never asks the human.' "$body"
   need "gate anatomy" 'If there is no structured question tool, end the turn with the question.' "$body"
+  need "gate anatomy" 'Closes: human or coordinator.' "$body"
+  need "gate anatomy" 'A subagent or a worker never closes a gate.' "$body"
+  need "gate anatomy" 'Delegation does not move a `human` gate' "$body"
+  need "gate anatomy" '`By: human, <name>.` or `By: agent, <role>, <model>.`' "$body"
+  grep -qF 'who closes each gate and the author of every answer' "$block" ||
+    _assert_fail "doctrine line does not list who closes each gate"
 }
 
 test_failing_test_verdict() {
   grep -qF 'VERDICT —' "$block" || _assert_fail "block lacks the verdict format"
   grep -qF 'Wrong artifact: test | code | design doc' "$block" || _assert_fail "block lacks the wrong-artifact line"
+  grep -qF 'write the verdict in `<workspace>/<id>/rulings.md`' "$block" || _assert_fail "block does not say where the verdict is written"
+  grep -qF '`verify.test_globs`' "$block" || _assert_fail "block does not name the hooks that hold the verdict rule"
+  grep -qF 'Adding a case is not editing a test' "$block" || _assert_fail "block does not say that adding a case is free"
 }
 
+test_proof_section() {
+  grep -qxF '## Proof' "$block" || _assert_fail "block has no ## Proof section"
+  grep -qF 'the command and an excerpt of its output, or the `file:line` that shows it' "$block" ||
+    _assert_fail "block does not say what a proof is"
+  grep -qF 'A claim with no proof is written `NOT VERIFIED`' "$block" ||
+    _assert_fail "block does not mark a claim without proof as NOT VERIFIED"
+  grep -qF 'never by comparison with another branch' "$block" ||
+    _assert_fail "block does not say where a pre-existing failure is proved"
+  grep -qF 'proof or `NOT VERIFIED` for every claim of state' "$block" ||
+    _assert_fail "block doctrine line does not name the proof rule"
+}
 test_artifacts_not_versioned() {
   grep -qF 'Agent artifacts are not versioned' "$block" || _assert_fail "block lacks the unversioned-artifacts convention"
 }
@@ -234,7 +254,8 @@ test_execution_mode_section() {
   need "execution mode" 'counts as a confirmation' "$body"
   need "execution mode" 'Pending human execution' "$body"
   need "execution mode" 'A continuous run passes gates only.' "$body"
-  need "execution mode" 'golden-path review of a new golden path' "$body"
+  need "execution mode" 'every change to a golden path stops for the person' "$body"
+  need "execution mode" 'A one-way `D-n` with an agent executor always stops: no agent closes it.' "$body"
   need "execution mode" 'Execution mode: <stop at every gate | continuous>, chosen <date> for <top item>.' "$body"
   need "gate anatomy" 'declares its class and its mode' "$(section "Gate anatomy")"
   need "flow section" 'in a continuous run, at the start' "$(section "Where you are in the flow")"
@@ -255,6 +276,7 @@ test_delivery_conventions
 test_source_precedence_order
 test_gate_anatomy
 test_failing_test_verdict
+test_proof_section
 test_artifacts_not_versioned
 test_no_percentages
 test_golden_paths_section

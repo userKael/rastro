@@ -5,6 +5,7 @@
 - **Goal:** <one sentence: what exists when this plan is done>
 - **Spec:** `<workspace>/<id>/reconciliation.md`
 - **Execution:** <inline | subagents>, because <the criterion that applied>
+- **Plan gate:** <option>, <YYYY-MM-DD>. By: <human, <name> | agent, coordinator, <model>>.
 
 ## Global Constraints
 
@@ -71,6 +72,15 @@ Written before the steps. A person writes them, or the planning step writes them
 1. **Given** a book with 1 copy in stock, **When** two orders reserve it at the same time, **Then** one reservation succeeds, the other is refused, and the stock is 0.
 2. **Given** an order with reserved copies, **When** the order is cancelled, **Then** the copies return to stock.
 
+### Real verification
+
+The run with the real pieces that proves this task in use, besides its tests: the real binary, database, build, screen or CLI call, never a double. Task 1 is the thin path: the simplest behavior of the item, end to end through every layer it crosses. A task that changes nothing that runs writes `none` and the reason.
+
+- **Run:** `<the command, or the steps on the screen>`
+- **Proves:** <the output or the state that shows the behavior works>
+- **Needs:** <entries of `verify.requires`, or none>
+- **Result:** <filled after the run: on `<sha7>`, an excerpt of the output; or NOT VERIFIED: why, and who runs what>
+
 ### Steps
 
 - [ ] **Step 1: Write the failing test** for scenario 1, in `<test path>`.
@@ -78,6 +88,7 @@ Written before the steps. A person writes them, or the planning step writes them
 - [ ] **Step 3: Implement** the smallest change that makes it pass.
 - [ ] **Step 4: Run it.** Expected: PASS.
 - [ ] **Step 5: Commit** with explicit paths.
+- [ ] **Step 6: Run the real verification** on that commit and fill **Result**. When it fails, write a test that fails the same way before the fix.
 
 ## Task 2: [HUMAN] <what has to be executed>
 
@@ -93,3 +104,15 @@ The agent never ticks these boxes by inference and never starts a blocked task b
 
 - [ ] Executed in `<environment>` on <YYYY-MM-DD> by <who>
 - [ ] Verified in `<environment>`: <result>
+
+## Whole-branch review
+
+Filled after the last task and its verification, before the handoff. The reviewer reads the whole diff against the target, never one task at a time, and every finding carries its `file:line`.
+
+- **Reviewer:** <a fresh-context subagent and its model, or same session>
+- **Reviewed:** `<target>...<sha7>`
+- **Findings:** <n>; fixed <k>; recorded <m>
+
+| Finding | Evidence | Outcome |
+|---|---|---|
+| <what is wrong where the tasks meet> | `<file:line>` | <fixed in `<sha7>`, or Ruling: <where it went>> |

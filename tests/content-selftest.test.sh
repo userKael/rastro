@@ -245,8 +245,21 @@ test_skills_tool_names() {
 test_skills_gate_modes() {
   local r title='**Gate — alpha ready: go on?**' lineno msg='gate does not declare its mode next to its class' line
   r=$(fresh)
+  append "$r" skills/alpha/SKILL.md "$title Class: fork. Mode: confirmation. Closes: human or coordinator. State:"
+  expect_pass "gate with class, mode and closer" skills "$r"
+  r=$(fresh)
+  append "$r" skills/alpha/SKILL.md "$title Class: deliberation. Mode: decision. Closes: human for one-way rows, human or coordinator for two-way rows."
+  expect_pass "deliberation gate closed per row" skills "$r"
+  r=$(fresh)
   append "$r" skills/alpha/SKILL.md "$title Class: fork. Mode: confirmation. State:"
-  expect_pass "gate with class and mode" skills "$r"
+  lineno=$(wc -l <"$r/skills/alpha/SKILL.md")
+  expect_fail "gate without a closer" skills "$r" "skills/alpha/SKILL.md:$lineno: gate does not declare who closes it after its mode"
+  r=$(fresh)
+  append "$r" skills/alpha/SKILL.md "$title Class: fork. Mode: decision. Closes: human or coordinator."
+  expect_fail "decision gate closed by the coordinator" skills "$r" "a decision or team gate closes by a human only"
+  r=$(fresh)
+  append "$r" skills/alpha/SKILL.md "$title Class: fork. Mode: team. Closes: human or coordinator."
+  expect_fail "team gate closed by the coordinator" skills "$r" "a decision or team gate closes by a human only"
   r=$(fresh)
   append "$r" skills/alpha/SKILL.md "$title Class: fork. State:"
   lineno=$(wc -l <"$r/skills/alpha/SKILL.md")
@@ -262,7 +275,7 @@ test_skills_gate_modes() {
   append "$r" skills/alpha/SKILL.md "$title Mode: team."
   expect_fail "mode without a class" skills "$r" "$msg"
   r=$(fresh)
-  line="$title Class: fork. Mode: team."
+  line="$title Class: fork. Mode: team. Closes: human."
   printf '%s\r\n' "$line" >>"$r/skills/alpha/SKILL.md"
   expect_pass "gate line ending in CRLF" skills "$r"
 }

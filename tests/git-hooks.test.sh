@@ -111,6 +111,136 @@ test_precommit_first_commit_on_unborn_branch() {
   assert_status 1 "unborn branch: status"
   assert_contains "$ERR" "forbidden path staged: .env" "unborn branch: message"
 }
+protect_repo() {
+  local repo
+  repo=$(new_repo) || return 1
+  stage "$repo" tests/a.test.ts
+  stage "$repo" tests/b.test.ts
+  stage "$repo" docs/golden-paths/port.md
+  stage "$repo" docs/golden-paths/README.md
+  commit "$repo" "base"
+  git -C "$repo" checkout -q -b feat/W-1-x
+  printf '%s\n' "$repo"
+}
+rulings() {
+  mkdir -p "$1/.agent/$2"
+  printf '%s\n' "$3" >>"$1/.agent/$2/rulings.md"
+}
+test_precommit_refuses_existing_test_without_verdict() {
+  local repo
+  repo=$(protect_repo)
+  printf 'changed\n' >"$repo/tests/a.test.ts"
+  git -C "$repo" add -- tests/a.test.ts
+  git -C "$repo" rm -q -- tests/b.test.ts
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 1 "existing tests changed and deleted without a verdict: status"
+  assert_contains "$ERR" "existing test changed without a verdict: tests/a.test.ts" "modified test: named"
+  assert_contains "$ERR" "existing test changed without a verdict: tests/b.test.ts" "deleted test: named"
+  assert_contains "$ERR" "VERDICT — <test file>::<case name>" "message gives the block"
+  assert_contains "$ERR" ".agent/<item id>/rulings.md" "message says where"
+  rulings "$repo" W-1 $'VERDICT — tests/a.test.ts::adds\nWrong artifact: test\nWhy: src/b.ts:1\nI will edit: tests/a.test.ts, tests/b.test.ts'
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 0 "verdict names both files: status"
+  assert_eq "" "$OUT$ERR" "verdict names both files: silent"
+}
+test_precommit_refuses_renamed_test_without_verdict() {
+  local repo
+  repo=$(protect_repo)
+  git -C "$repo" mv tests/a.test.ts tests/renamed.test.ts
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 1 "renamed test: status"
+  assert_contains "$ERR" "existing test changed without a verdict: tests/a.test.ts" "renamed test: the old path is named"
+  assert_not_contains "$ERR" "tests/renamed.test.ts" "renamed test: the new path is a new file"
+}
+test_precommit_allows_new_tests() {
+  local repo
+  repo=$(protect_repo)
+  stage "$repo" tests/new.test.ts
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 0 "new test: status"
+  assert_eq "" "$OUT$ERR" "new test: silent"
+  commit "$repo" "a test of this branch"
+  printf 'again\n' >"$repo/tests/new.test.ts"
+  git -C "$repo" add -- tests/new.test.ts
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 0 "test created on this branch, changed again: status"
+}
+test_precommit_refuses_golden_path_without_gate() {
+  local repo
+  repo=$(protect_repo)
+  printf 'v2\n' >"$repo/docs/golden-paths/port.md"
+  stage "$repo" docs/golden-paths/queue.md
+  printf 'index\n' >"$repo/docs/golden-paths/README.md"
+  git -C "$repo" add -- docs/golden-paths/port.md docs/golden-paths/README.md
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 1 "golden paths without a gate record: status"
+  assert_contains "$ERR" "golden path changed without its gate: docs/golden-paths/port.md" "changed golden path: named"
+  assert_contains "$ERR" "golden path changed without its gate: docs/golden-paths/queue.md" "new golden path: named"
+  assert_not_contains "$ERR" "README.md" "the folder README is not a golden path"
+  assert_contains "$ERR" '- Golden path `<path>` <version>, implement: <answer>. By: human, <name>.' "message gives the record line"
+  rulings "$repo" W-1 '- Golden path `docs/golden-paths/port.md` 1.1.0, implement: all hold as drafted. By: agent, coordinator, some-model.'
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 1 "golden path closed by an agent: status"
+  assert_contains "$ERR" "golden path gate closed by an agent: docs/golden-paths/port.md" "closed by an agent: named"
+  rulings "$repo" W-1 '- Golden path `docs/golden-paths/port.md` 1.1.0, implement: all hold as drafted. By: human, Ana.'
+  rulings "$repo" W-1 '- Golden path `docs/golden-paths/queue.md` 1.0.0, implement: rewrote D2. By: human, Ana.'
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 0 "golden paths with a human gate record: status"
+  assert_eq "" "$OUT$ERR" "golden paths with a human gate record: silent"
+}
+test_precommit_test_globs_block_list_fails_closed() {
+  local repo
+  repo=$(protect_repo)
+  write_config "$repo" $'verify:\n  test_globs:\n    - tests\nworkspace: .agent/'
+  stage "$repo" src/a.ts
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 2 "block list in test_globs: status"
+  assert_contains "$ERR" "verify.test_globs" "block list in test_globs: names the key"
+}
+test_precommit_golden_path_folder_from_config() {
+  local repo
+  repo=$(protect_repo)
+  write_config "$repo" $'architecture:\n  golden_paths: patterns\nworkspace: .agent/'
+  printf 'v2\n' >"$repo/docs/golden-paths/port.md"
+  git -C "$repo" add -- docs/golden-paths/port.md
+  stage "$repo" patterns/service.md
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 1 "configured folder: status"
+  assert_contains "$ERR" "golden path changed without its gate: patterns/service.md" "configured folder: its file is checked"
+  assert_not_contains "$ERR" "docs/golden-paths/port.md" "configured folder: the default folder is not"
+}
+test_precommit_allows_added_lines() {
+  local repo
+  repo=$(protect_repo)
+  printf 'x\nit("b")\n' >"$repo/tests/a.test.ts"
+  git -C "$repo" add -- tests/a.test.ts
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 0 "existing test with added lines only: status"
+  assert_eq "" "$OUT$ERR" "existing test with added lines only: silent"
+}
+test_precommit_refuses_removed_line() {
+  local repo
+  repo=$(protect_repo)
+  printf 'it("b")\n' >"$repo/tests/a.test.ts"
+  git -C "$repo" add -- tests/a.test.ts
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 1 "existing test with a removed line: status"
+  assert_contains "$ERR" "existing test changed without a verdict: tests/a.test.ts" "removed line: named"
+  assert_contains "$ERR" "Adding lines to an existing test file is free" "removed line: the message says what is free"
+}
+test_precommit_binary_test_fixture_needs_verdict() {
+  local repo
+  repo=$(protect_repo)
+  printf 'a\000b' >"$repo/tests/data.bin"
+  git -C "$repo" add -- tests/data.bin
+  commit "$repo" "binary fixture"
+  git -C "$repo" branch -q -f main HEAD
+  printf 'a\000bc' >"$repo/tests/data.bin"
+  git -C "$repo" add -- tests/data.bin
+  run_cmd in_repo "$repo" "$HOOKS/pre-commit"
+  assert_status 1 "binary fixture changed: status"
+  assert_contains "$ERR" "existing test changed without a verdict: tests/data.bin" "binary fixture changed: named"
+}
 readme_config() {
   awk '
     { sub(/\r$/, "") }
@@ -128,8 +258,10 @@ test_precommit_defaults_when_keys_are_absent() {
   stage "$repo" notes/old.bak
   stage "$repo" .agent/plan.md
   stage "$repo" src/a.ts
+  stage "$repo" .env.example
   run_cmd in_repo "$repo" "$HOOKS/pre-commit"
   assert_status 1 "no forbidden_paths and no workspace: status"
+  assert_not_contains "$ERR" ".env.example" "default: .env.example is committable"
   assert_contains "$ERR" "forbidden path staged: .env" "no forbidden_paths: default .env* applies"
   assert_contains "$ERR" "forbidden path staged: notes/old.bak" "no forbidden_paths: default *.bak applies"
   assert_contains "$ERR" "forbidden path staged: .agent/plan.md" "no workspace: default .agent/ applies"
@@ -619,6 +751,11 @@ test_precommit_blocks_env; test_precommit_blocks_workspace; test_precommit_block
 test_precommit_allows_source
 test_precommit_path_with_space; test_precommit_lists_every_forbidden_path; test_precommit_non_ascii_name
 test_precommit_allows_deletion; test_precommit_first_commit_on_unborn_branch
+test_precommit_refuses_existing_test_without_verdict; test_precommit_refuses_renamed_test_without_verdict
+test_precommit_allows_added_lines; test_precommit_refuses_removed_line
+test_precommit_binary_test_fixture_needs_verdict
+test_precommit_allows_new_tests; test_precommit_refuses_golden_path_without_gate
+test_precommit_golden_path_folder_from_config; test_precommit_test_globs_block_list_fails_closed
 test_precommit_defaults_when_keys_are_absent; test_precommit_explicit_empty_means_empty
 test_readme_shortest_config_is_safe
 test_precommit_unsupported_list_fails_closed; test_installed_layout; test_git_commit_through_hooks_path
@@ -631,7 +768,31 @@ test_check_changed_paths; test_check_changed_paths_ignores_deletions; test_check
 test_check_commits_with_merge; test_check_commits_uses_branch_id; test_check_commits_skips_squash
 test_check_commits_errors; test_check_commits_is_executable
 test_hooks_noop_without_config
-test_run_verify_unit; test_run_verify_order_and_stop; test_run_verify_runs_at_repo_root
+test_run_verify_requires() {
+  local repo log
+  repo=$(new_repo)
+  init_commit "$repo"
+  log="$repo/order.log"
+  unset RASTRO_REQ_UNSET
+  write_config "$repo" $'verify:\n  unit: "echo unit >> order.log"\n  requires: [rastro-no-such-tool, env:RASTRO_REQ_UNSET, bash]'
+  run_cmd in_repo "$repo" "$HOOKS/run-verify"
+  assert_status 1 "requires missing: status"
+  assert_contains "$ERR" "rastro: verify.requires: rastro-no-such-tool is not on PATH; the verify commands need it" "requires missing: names the binary"
+  assert_contains "$ERR" "rastro: verify.requires: env RASTRO_REQ_UNSET is not set; the verify commands need it" "requires missing: names the variable"
+  assert_not_contains "$ERR" "bash is not" "requires missing: present entry not reported"
+  assert_eq "no" "$([ -f "$log" ] && echo yes || echo no)" "requires missing: no verify command runs"
+  write_config "$repo" $'verify:\n  unit: "echo unit >> order.log"\n  requires: [bash, file:.rastro/config.yml]'
+  run_cmd in_repo "$repo" "$HOOKS/run-verify"
+  assert_status 0 "requires present: status"
+  assert_eq "unit" "$(cat "$log")" "requires present: verify runs"
+  rm -f "$log"
+  write_config "$repo" $'verify:\n  unit: "echo unit >> order.log"\n  requires: []'
+  run_cmd in_repo "$repo" "$HOOKS/run-verify"
+  assert_status 0 "requires empty: status"
+  assert_eq "unit" "$(cat "$log")" "requires empty: verify runs"
+}
+
+test_run_verify_unit; test_run_verify_requires; test_run_verify_order_and_stop; test_run_verify_runs_at_repo_root
 test_run_verify_no_commands; test_run_verify_integration_when
 test_run_verify_integration_without_globs_or_base
 finish

@@ -42,7 +42,10 @@ is this the right context?** Class: fork. Mode: confirmation.
 or update its description?** Class: fork. Mode: confirmation.
 continue to <next id>?** Class: fork. Mode: confirmation.
 the top item is the parent, or the item itself when it has no parent
-each confirmation gate appended a line that starts with `- Continuous run,`
+each confirmation gate, and each two-way `D-n` the coordinator closed, appended a line that starts with `- Continuous run,`
+Write one row per `VERDICT` block
+never credited to the person
+from the `By:` of its record
 The gate of Step 9 gets no row: the open PR is its record.
 its option menu would stop the run at a confirmation
 (recommended in a continuous run)
@@ -67,3 +70,17 @@ list there each real-system scenario of its golden path
 A ready sibling can start even when another sibling is blocked.
 current golden path with `verified_by: review` is a candidate for an automated check when at least two compatible components have been verified
 A batch worker returns this delivery block
+| Whole-branch review | `## Whole-branch review` of the plan | yes |
+stop and send the branch back to `implement`, to its whole-branch review
+A commit added after it only to answer the review of an open PR does not reopen it
+Never write a claim of state in the PR description, a gate or a report without its proof
+is never counted as a pass
+A real verification that ended `NOT VERIFIED` is named in the verification bullet, never folded into a pass.
+One row per real verification of the plan, with the commit it ran on
+read its `verify.requires` lines
+because an entry of `verify.requires` is missing is not green either
+`ci_status` after the push is its proof
+never by comparison with another branch
+never as a result on this revision
+it neither closes nor blocks this gate
+Opening a PR whose plan has no whole-branch review.

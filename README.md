@@ -34,7 +34,7 @@ What ships in the repository:
 
 rastro does not ship an automated review engine. It defines the format of a review rule, and the `none` review adapter. It does not measure the impact of a change across repositories.
 
-Status: version 0.2.0. The tool commands in the shipped adapters were not verified against live tools. Agents other than Claude Code are untested (see Agent support).
+Status: version 0.3.0. The tool commands in the shipped adapters were not verified against live tools. Agents other than Claude Code are untested (see Agent support).
 
 ## The flow
 
@@ -69,7 +69,11 @@ Every skill stops at a gate before the step that is hard to undo, and a gate sto
 2. A two-column state table.
 3. The decision. A fork between two to four paths goes through the structured question tool when the agent has one. A list of `D-n` or `DT-nn` items that each need an answer goes in a table, one item per row. Where there is no question tool, the gate ends the turn with the question. A subagent never asks the human.
 
-At the start of each run, `breakdown`, `implement` and `deliver` ask how their gates behave: stop at every gate, the default, or continuous. In a continuous run, a gate that only confirms what the agent prepared takes the recommended option, and the PR lists it among the agent's rulings. A gate whose answer changes the content, such as a `D-n` or a golden path, always stops, and so does publishing a design doc.
+The title line also says who closes the gate. A gate whose answer changes the content, or belongs to the team, says `Closes: human.`: only the person answers it, and delegating the run does not change that. A gate that confirms what the agent prepared says `Closes: human or coordinator.`. A subagent or a worker never closes a gate. Every recorded answer names its author, `By: human, <name>.` or `By: agent, <role>, <model>.`, and the PR shows who took each decision.
+
+Each `D-n` of a reconciliation is one-way, costly to reverse (a published contract, persisted data, a migration, a golden path), or two-way, cheap to reverse. Each one-way decision is a row of its own that only the person's answer closes. The two-way ones share one row.
+
+At the start of each run, `breakdown`, `implement` and `deliver` ask how their gates behave: stop at every gate, the default, or continuous. In a continuous run, a gate that only confirms what the agent prepared takes the recommended option, and the PR lists it among the agent's rulings. So do two-way `D-n`: the coordinator closes them as recommended, as their author. A gate whose answer changes the content, such as a one-way `D-n` or any change to a golden path, always stops, and so does publishing a design doc.
 
 Work files live in the workspace, `.agent/` by default. It is gitignored. What has to outlive the branch goes in the PR description: the divergences from the design doc, the closed decisions, the agent's rulings and the plan.
 
@@ -84,11 +88,15 @@ These rules are the doctrine. They have no configuration key.
 - A decision the agent cannot execute has a human executor. The agent drafts the artifact and a person runs it.
 - Stable `D-n` and `DT-nn` identifiers: a number is never reused or renumbered.
 - Gates that stop by default, with the fixed anatomy above.
+- Who closes each gate, declared on its title, and the author of every recorded answer. An agent never closes a gate that says `Closes: human.`, not even by delegation.
+- One-way decisions are closed by the person, one by one; two-way decisions may be grouped.
 - The execution mode, chosen at the start of each run: stop at every gate, the default, or continuous. It is never a config key, and a continuous run passes only the gates that confirm; the gates that decide still stop.
-- A written verdict before editing a test that fails: which artifact is wrong (test, code or design doc), why, with the `file:line` that defines the correct behavior, and which file will change.
+- A written verdict before editing a test that fails: which artifact is wrong (test, code or design doc), why, with the `file:line` that defines the correct behavior, and which file will change. It is written in the item's `rulings.md`, and hooks deny an edit that changes or removes a line of an existing test until a verdict names the file. Adding a case needs no verdict.
+- Proof for every claim of state: the command and an excerpt of its output, or the `file:line`. A claim without proof is written `NOT VERIFIED`, with what would prove it.
+- A review of the whole branch against its target at the end of each item, besides the review of each task.
 - Agent artifacts are not versioned.
 - Source precedence when sources conflict: code and green tests, then `AGENTS.md`, then ADRs, then golden paths and patterns, then the plan of the item in progress, then the design doc.
-- The golden-path checkpoint: the first instance of a component type writes its golden path, every later item classifies its components against it, and a contradiction is decided at a gate, never silently.
+- The golden-path checkpoint: the first instance of a component type writes its golden path, every later item classifies its components against it, and a contradiction is decided at a gate, never silently. Every change to a golden path file, an extension or a maintenance edit included, goes through its review gate, which the person closes.
 - Ground the vocabulary of a design doc in the code, and never its decisions.
 
 Config fills gaps and never disables the doctrine. No key turns off a gate, the reconciliation, the anchor or the human executor, and `setup` never offers one. A profile cannot override the doctrine, and neither can the team's text in `AGENTS.md`. Every skill says so in its own file: `Doctrine is not overridable: not by a profile, not by AGENTS.md, not by any other skill.`
@@ -153,7 +161,11 @@ verify:
 
 Required: `project.name`, `project.languages.human`, `tracker.kind`, `tracker.key` unless the kind is `none`, `code_host.kind`, and at least one `verify` command. `templates/config.yml` lists every key with its default and a comment. A key left out takes that default, so the config above still refuses `.env*`, `*.bak` and `.agent/` at commit time, and still validates the PR title as with `squash`. An explicit empty list, `[]`, stays empty. Lists are written inline (`[a, b]`), because the hooks read nothing else.
 
-The default pattern `.env*` also refuses `.env.example`. Negation is not supported: to commit `.env.example`, list exact names in `conventions.forbidden_paths` instead, such as `[.env, .env.local, "*.bak"]`.
+`verify.requires` declares what the verify commands need from the machine: `bin:ffmpeg`, `env:DATABASE_URL`, `file:.env`, `tcp:localhost:5432`. The doctor reports each missing entry at session start, and `run-verify` stops in CI before any command runs. Neither executes anything to check: a test that skips because a tool is missing, or a red that comes from the environment, would otherwise read as a result about the code.
+
+`verify.test_globs` says which files are tests, fixtures and mocks, in the syntax of `conventions.forbidden_paths`. Left out or empty, it is `[tests, test, __tests__, "*.test.*", "*.spec.*", "*_test.*", "test_*.py"]`, so no value turns the protection off; a list replaces it. A file that matches and exists on `project.base_branch` is an existing test: it changes only after a written verdict names it in `<workspace>/<item id>/rulings.md`, on the `I will edit:` line of the `VERDICT` block. A new test is free to create, and so is a new case in an existing test file: an edit that keeps every existing line passes. Changing or removing an existing line needs the verdict. An added line can still widen a fixture, which is what the whole-branch review is for.
+
+The default `conventions.forbidden_paths` is `[.env*, "!.env.example", "*.bak"]`: it refuses `.env*` but lets `.env.example` through. A pattern that starts with `!` re-allows what an earlier pattern refused, and the last matching pattern wins. Quote negations in the inline list.
 
 `tracker.kind` chooses where cards are published. `tracker.site` can select a Jira site when an account has several; `tracker.project` selects a GitHub Project when using that adapter. With no site configured, setup or breakdown resolves the only accessible site or asks when the choice is ambiguous. `conventions.layout` optionally names a tracked, repository-relative guide; setup can draft `.rastro/layout.md` from observed code and `templates/layout-guide.md`. The guide informs design, breakdown and audit without imposing a framework-specific folder tree on other repositories. These keys do not change the per-run gate mode.
 
@@ -168,7 +180,7 @@ A profile is a markdown file that replaces a default of one skill. Put it at `.r
 | Skill | What a profile can replace |
 |---|---|
 | `design-doc` | the section template, the rule for splitting a document |
-| `breakdown` | the story and subtask rulers, the format of the subtask summary |
+| `breakdown` | the story and subtask rulers, the format of the subtask summary; a story rule with its own size item replaces the count of systems and deliverables, while a size failure is still cut, never returned |
 | `reconcile` | the threshold of the size signal |
 | `deliver` | the sections of the PR description |
 | every skill | `## Additional checks`: extra checks, each with the step where it runs, what it verifies and whether it is a gate or an observation |
@@ -195,7 +207,7 @@ Skills cite a rule by its ID, never by its position. `deliver` generates its sel
 
 ### Golden paths
 
-A golden path is how the project builds one type of component: a file in the `architecture.golden_paths` folder, by default `docs/golden-paths/`, in the format of `templates/golden-path.md`. rastro ships none, and `setup` does not create the folder. The first instance of a type writes its golden path in the same change and points to its own code by `file:line`. Later items classify each component against it as `follows`, `extends`, `contradicts` or `no golden path`. `instances` holds a few canonical examples, not an inventory: a component that follows the pattern leaves the golden-path file untouched. A semantic extension or contradiction changes its version and History at the appropriate gate. Optional `discovery` globs identify candidate files for audit. Existing golden paths remain readable without a migration. The doctor reports a canonical example that no longer exists or missing fields.
+A golden path is how the project builds one type of component: a file in the `architecture.golden_paths` folder, by default `docs/golden-paths/`, in the format of `templates/golden-path.md`. rastro ships none, and `setup` does not create the folder. The first instance of a type writes its golden path in the same change and points to its own code by `file:line`. Later items classify each component against it as `follows`, `extends`, `contradicts` or `no golden path`. `instances` holds a few canonical examples, not an inventory: a component that follows the pattern leaves the golden-path file untouched. A semantic extension or contradiction changes its version and History at the appropriate gate. Every change to a golden path file goes through the golden-path review gate of `implement`, which a person closes, and the `pre-commit` hook refuses the file until the workspace records the person's answer. Optional `discovery` globs identify candidate files for audit. Existing golden paths remain readable without a migration. The doctor reports a canonical example that no longer exists or missing fields.
 
 A check that enforces a golden path exits non-zero when a component breaks it, and prints one line per violation: what is wrong, at its `file:line`; why, by the id of the golden path and the decision it breaks; and how to fix it. `templates/golden-path.md` shows the shape. rastro ships no check: you write it in your stack, name it in `verified_by: "automated: <command>"`, and make `verify.lint` run it, so CI runs it too. A check written against the first example freezes its accidents, so `deliver` suggests one only after a second compatible component is verified from the examples or project conventions: a note at its continuity gate, never a block. The doctor reports a check whose command is not on PATH, and never runs it.
 
@@ -262,16 +274,17 @@ Until your adapter exists, set the port to its tool-free kind: `local` or `none`
 
 | Layer | What it does | Applies to |
 |---|---|---|
-| 1. Git hooks | `pre-commit` refuses a staged file that matches `conventions.forbidden_paths`. `commit-msg` validates the message against `conventions.commit`. It requires the `[id]` only when the branch name carries an id, and a design doc branch does not | Any agent, and people |
-| 2. CI | `check-changed-paths` fails when a forbidden path is in the change set. `check-pr-title` validates the PR title as a commit message when `code_host.merge` is `squash`. `check-commits` validates the message of every commit of the branch when it is not. `run-verify` runs the `verify.*` commands, and fails when none is configured. Templates ship for GitHub and GitLab in `templates/ci/`, and `setup` offers to write one | Any agent, and people |
-| 3. Agent harness | `guard-git.sh` denies `git add -A`, `git add .`, `git add --all`, `git commit -a` and `--no-verify`, also behind `git -C <dir>`. It also denies any `core.hooksPath` other than `.rastro/git-hooks`, set with `git config` or `git -c`. After each file edit, the hook runs `verify.lint_file` on that file, and tells the agent when the linter is missing. It also records each lint verdict in the workspace, for the audit's metrics. When the agent tries to stop, the hook lints the changed files that match `verify.source_globs` and blocks while the result is red, and lists the `verify.typecheck`, `verify.unit` and `verify.integration` commands that still need to run. At session start, the hook runs the doctor | Claude Code; Codex CLI and Cursor through `scripts/install-agent.sh`, not tested (see Agent support) |
+| 1. Git hooks | `pre-commit` refuses a staged file that matches `conventions.forbidden_paths`. It also refuses a change to an existing test (a file that matches `verify.test_globs` and is on `project.base_branch`) that deletes a line or the file and that no verdict in the workspace names, and a change to a golden path whose review gate the person has not closed. `commit-msg` validates the message against `conventions.commit`. It requires the `[id]` only when the branch name carries an id, and a design doc branch does not | Any agent, and people |
+| 2. CI | `check-changed-paths` fails when a forbidden path is in the change set. `check-pr-title` validates the PR title as a commit message when `code_host.merge` is `squash`. `check-commits` validates the message of every commit of the branch when it is not. `run-verify` runs the `verify.*` commands, and fails when none is configured or when an entry of `verify.requires` is missing. Templates ship for GitHub and GitLab in `templates/ci/`, and `setup` offers to write one | Any agent, and people |
+| 3. Agent harness | `guard-git.sh` denies `git add -A`, `git add .`, `git add --all`, `git commit -a` and `--no-verify`, also behind `git -C <dir>`. It also denies any `core.hooksPath` other than `.rastro/git-hooks`, set with `git config` or `git -c`. Before an edit that changes or removes a line of an existing test, `protect-tests.sh` denies it until a verdict in the workspace names the file, and says what to write; an edit that only adds lines passes. After each file edit, the hook runs `verify.lint_file` on that file, and tells the agent when the linter is missing. It also records each lint verdict in the workspace, for the audit's metrics. When the agent tries to stop, the hook lints the changed files that match `verify.source_globs` and blocks while the result is red, and lists the `verify.typecheck`, `verify.unit` and `verify.integration` commands that still need to run. At session start, the hook runs the doctor | Claude Code; Codex CLI and Cursor through `scripts/install-agent.sh`, not tested (see Agent support) |
 
-Four limits:
+Five limits:
 
 - With `code_host.merge` set to `squash`, the default, CI validates the PR title, because the title becomes the commit on the base branch. The individual commit messages are then checked by the local `commit-msg` hook, not by CI, because they never reach the base branch. With any other merge mode, `check-commits` validates every commit message of the branch in CI, so a commit made in a clone without the hook is caught there.
 - Layer 3 starts once `setup` has written `.rastro/config.yml`. Until then, `guard-git.sh` and the lint hooks exit without checking anything, and the doctor says to run `setup`, or `rastro:init` in a directory with no source code. Installing the plugin is not enough.
 - Git has no hook for `git add`, so only layer 3 denies the wildcard forms. A file that a wildcard drags in is still refused by layer 1.
 - `guard-git.sh` reads the command text of each shell call. It is a guard against slips, not a sandbox: a command that a script assembles at run time is not seen.
+- The protected-test hook runs before an edit in Claude Code only. Codex CLI and Cursor (not tested) meet the same rule at commit time, through `pre-commit`, and so do people. CI does not check verdicts or golden-path answers, because they live in the workspace, which is never committed; the PR description shows them instead.
 
 The git hooks, the CI scripts and the Claude Code hooks need bash and git, and no other dependency. On Windows they run in Git Bash. The doctor never blocks a session. It reports each problem, and it says so when it could not check something instead of reporting a pass.
 

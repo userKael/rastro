@@ -15,13 +15,13 @@ description: Coordinates several published, dependency-aware work slices when th
 
 ## Precedence
 
-Doctrine is not overridable: not by a profile, not by AGENTS.md, not by any other skill. The coordinator keeps each slice within the gates, human execution rules and verification of `implement` and `deliver`. Project conventions from `AGENTS.md` and their profiles still apply.
+Doctrine is not overridable: not by a profile, not by AGENTS.md, not by any other skill. The coordinator keeps each slice within the gates, human execution rules and verification of `implement` and `deliver`, including the real verification of each task, proof or `NOT VERIFIED` for every claim, the whole-branch review, who closes each gate and the author of every answer. Project conventions from `AGENTS.md` and their profiles still apply.
 
 ## Read the graph
 
 Read the registered adapters before use. Resolve the graph and current targets using `implement` Stage 1. Check the reconciliation, item links, evidence and graph completeness before dispatch. Resolve unknown legacy dependencies at a decision gate before scheduling. A partial publication stays with `breakdown`. No card is created here.
 
-Choose execution mode once for the story or publication id. The coordinating session owns that choice and any approvals. Batch scope never waives a decision, team or hard verification gate. No worker merges a PR or executes a `[HUMAN]` task.
+Choose execution mode once for the story or publication id. The coordinating session owns that choice and brings every approval to the person. A person who delegates the batch delegates the confirmation gates only: a gate whose title says `Closes: human.` still waits for the person. Batch scope never waives a decision, team or hard verification gate. No worker merges a PR or executes a `[HUMAN]` task.
 
 Keep a private run ledger under `<workspace>/<top item>/`. For each authorized slice record the item id, prerequisites, effective target and its commit, assigned write paths, worktree, branch, latest verified commit, gate and publication state. Refresh evidence and check existing heads or PRs before retrying. A stopped worker keeps its worktree and reservations until the coordinator resumes it or releases ownership.
 
@@ -35,9 +35,9 @@ When the harness supports worktrees and delegated execution and the human author
 
 ## Own gates and publication
 
-A worker runs the assigned slice through `implement` and delivery preparation using `deliver`. At each unresolved gate it returns the slice id, gate title, class, mode, state, proposed options and recommendation. It stops that slice at the gate. For a golden-path draft, use `implement`'s subagent sequence: commit the draft with its first instance, return the review rows, and let the coordinator raise the gate before another task runs. The person's answers land in the follow-up commit of that task. Other work covered by an unresolved decision stays uncommitted. The coordinator checks the evidence, raises the original gate or applies the recorded confirmation rule, records the answer per item, and resumes the same worktree only with that answer. Never let a worker take a new content decision. Independent workers can continue while another slice waits. The coordinator applies any shared tracker section updates in sequence and checks for intervening edits before writing.
+A worker runs the assigned slice through `implement` and delivery preparation using `deliver`. At each unresolved gate it returns the slice id, gate title, class, mode, state, proposed options and recommendation. It stops that slice at the gate. For a golden-path draft, use `implement`'s subagent sequence: commit the first instance alone, leave the draft uncommitted, return the review rows, and let the coordinator raise the gate before another task runs. The person's answers land in the follow-up commit of that task. Other work covered by an unresolved decision stays uncommitted. The coordinator checks the evidence, raises the original gate to the person, or applies the continuous-run rule to a gate whose title says `Closes: human or coordinator.`, records the answer per item with its `By:`, and resumes the same worktree only with that answer. The coordinator never closes a `Closes: human.` gate itself, and never records the person as the author of its own choice. Never let a worker take a new content decision. Independent workers can continue while another slice waits. The coordinator applies any shared tracker section updates in sequence and checks for intervening edits before writing.
 
-A worker reports its branch, exact verified commit, effective target, verification outputs, unresolved human steps and prepared PR title and body. The coordinator checks the scoped diff and verification evidence against that commit. Run any check required when the head, target or scope changes. Only the coordinator continues publication through `deliver` with the applicable push and PR gates. It refreshes the graph after each PR or human confirmation and dispatches the next ready set when scope and approvals allow. Workers leave shared run mode and publication state to the coordinator.
+A worker reports its branch, exact verified commit, effective target, verification outputs, the result of each real verification, its whole-branch review, unresolved human steps and prepared PR title and body. Each claim of the report carries its proof or says `NOT VERIFIED`. The coordinator checks the scoped diff and verification evidence against that commit. A worker executes inline, so its whole-branch review often ran in its own session. Before publication, the coordinator requires the whole-branch review of `implement` on the verified commit. When it is missing, says `same session`, or the head moved after it, the coordinator dispatches the review with a fresh context, returns its findings to the worker for one fix wave, and checks verification again on the new head. Run any check required when the head, target or scope changes. Only the coordinator continues publication through `deliver` with the applicable push and PR gates. It refreshes the graph after each PR or human confirmation and dispatches the next ready set when scope and approvals allow. Workers leave shared run mode and publication state to the coordinator.
 
 ## Report
 
@@ -45,9 +45,9 @@ Summarize by slice and include the actual target and latest verified state:
 
 | Slice and item | Outcome | Branch and target | Verification | PR or blocker |
 |---|---|---|---|---|
-| <key and item link> | <delivered scope> | <branch and target> | <head and result> | <PR link or what must happen next> |
+| <key and item link> | <delivered scope> | <branch and target> | <head, result, and whole-branch review findings> | <PR link or what must happen next> |
 
-Call out pending human decisions and execution, waiting prerequisites and any withheld publication. A verified branch without an open PR is reported as prepared. End the run when a human stops it, or when no authorized action can advance it. Preserve the ledger and worktrees for a later resume and clear shared run mode.
+Call out pending human decisions and execution, real verifications that ended `NOT VERIFIED`, waiting prerequisites and any withheld publication. A verified branch without an open PR is reported as prepared. End the run when a human stops it, or when no authorized action can advance it. Preserve the ledger and worktrees for a later resume and clear shared run mode.
 
 ## What this skill does NOT do
 

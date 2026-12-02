@@ -5,7 +5,7 @@ The rastro `setup` skill manages this block. `## Non-negotiable rules` belongs t
 
 In rastro skills, `${CLAUDE_PLUGIN_ROOT}` means the rastro installation directory. Claude Code substitutes it; other agents read it from the environment variable `RASTRO_ROOT`. Project settings live in `.rastro/config.yml`.
 
-Doctrine is not overridable: not by a profile, not by team text elsewhere in this file, not by any other skill. Doctrine is the stage sequence, the state table, reconciling before slicing, the `file:line` anchor, a human executor for work the agent cannot run, stable `D-n` and `DT-nn`, gates that stop by default, the execution mode chosen per run, the verdict before editing a failing test, unversioned agent artifacts, the golden-path checkpoint, and the source precedence below.
+Doctrine is not overridable: not by a profile, not by team text elsewhere in this file, not by any other skill. Doctrine is the stage sequence, the state table, reconciling before slicing, the `file:line` anchor, a human executor for work the agent cannot run, stable `D-n` and `DT-nn`, gates that stop by default, who closes each gate and the author of every answer, one-way decisions closed by the person, the execution mode chosen per run, the verdict before editing a failing test, proof or `NOT VERIFIED` for every claim of state, the whole-branch review before delivery, unversioned agent artifacts, the golden-path checkpoint, and the source precedence below.
 
 ## Where you are in the flow
 
@@ -80,7 +80,7 @@ Never reference the task, the ticket or the caller in a comment (`// used by the
 
 ## Golden paths
 
-A golden path is how this project builds one type of component, in the `architecture.golden_paths` folder, `docs/golden-paths/` by default and when the key is empty. Nobody writes one ahead of the code: the first instance of a type writes its golden path, in the same change, with the person implementing it. During the reconciliation, every later item classifies each component it adds or changes as `follows`, `extends`, `contradicts` or `no golden path`. A contradiction is a decision, never a block and never silent.
+A golden path is how this project builds one type of component, in the `architecture.golden_paths` folder, `docs/golden-paths/` by default and when the key is empty. Nobody writes one ahead of the code: the first instance of a type writes its golden path, in the same change, with the person implementing it. During the reconciliation, every later item classifies each component it adds or changes as `follows`, `extends`, `contradicts` or `no golden path`. A contradiction is a decision, never a block and never silent. Every change to a golden path file, an extension, a new verification or a maintenance edit included, goes through the golden-path review gate of `implement`, and a person closes it.
 
 ## Source precedence
 
@@ -114,9 +114,13 @@ Three prohibitions:
 - **Never exceed the cell budget, and never nest an explanatory parenthesis in a cell.** A generous slot gets filled with prose. The budget applies to prose: a value that must stay verbatim, such as a PR title, a `file:line` or a URL, is exempt, because truncating an identifier is worse than overflowing the cell.
 - **Never print the same question twice.** A menu in the text plus a question widget is one decision in two formats.
 
-Every gate declares its class and its mode on its title line, as in `Class: fork. Mode: confirmation.`, and `## Execution mode` defines the modes. The skill that prints the gate is its authority.
+Every gate declares its class and its mode on its title line, then who closes it, as in `Class: fork. Mode: confirmation. Closes: human or coordinator.`, and `## Execution mode` defines the modes. The skill that prints the gate is its authority.
 
-For a multi-slice run, the coordinator owns mode, gate answers, publication and dependency decisions. Each worker has one slice and an isolated worktree. A subagent never asks the human. A subagent that meets a constraint returns the finding as text and ends its task; the session that dispatched it raises the gate. If there is no structured question tool, end the turn with the question.
+Who closes a gate follows from its mode. A `decision` or `team` gate says `Closes: human.`: only the person answers it. A `confirmation` gate says `Closes: human or coordinator.`: the person answers it, or, in a continuous run, the coordinator takes its recommended option. The coordinator is the session that runs the work for the person: the main session of a single run, or the coordinating session of `implement-multiple`. A subagent or a worker never closes a gate. Delegation does not move a `human` gate: when the person says "decide for me", the agent recommends and the gate still waits for the person's answer. "As recommended", said by the person, is the person's answer.
+
+Every recorded answer names its author after the answer: `By: human, <name>.` or `By: agent, <role>, <model>.`, where the role is `coordinator`, `worker` or `subagent`. That holds for each `Decided (<YYYY-MM-DD>):` line, each line of `rulings.md` and the plan gate in `plan.md`. An answer recorded without `By:` reaches the PR as `By: NOT VERIFIED`, never as the person's.
+
+For a multi-slice run, the coordinator owns the mode, raises each gate a worker returns, records the answer with its author, and owns publication and dependency decisions. Each worker has one slice and an isolated worktree. A subagent never asks the human. A subagent that meets a constraint returns the finding as text and ends its task; the session that dispatched it raises the gate. If there is no structured question tool, end the turn with the question.
 
 ## Execution mode
 
@@ -130,21 +134,21 @@ At the start of each run, the person chooses how the gates of that run behave: s
 
 Every gate declares its mode next to its class. The mode says what a continuous run does at that gate.
 
-| Mode | The answer | In a continuous run |
-|---|---|---|
-| `confirmation` | confirms what the agent prepared | takes the recommended option |
-| `decision` | changes the content: a `D-n`, a revalidation, a discovered constraint, a golden path | stops |
-| `team` | belongs to the team, such as publishing a design doc | stops |
+| Mode | The answer | Closes | In a continuous run |
+|---|---|---|---|
+| `confirmation` | confirms what the agent prepared | human or coordinator | takes the recommended option |
+| `decision` | changes the content: a `D-n`, a revalidation, a discovered constraint, a golden path | human | stops |
+| `team` | belongs to the team, such as publishing a design doc | human | stops |
 
-At a confirmation gate, a continuous run still prints the title and the state, then one line, `Continuous run: took <option>.`, and appends `- Continuous run, <skill>: <gate title> Took: <option>.` to `rulings.md` in the workspace folder of the item. `deliver` turns those lines into rows of `## Agent rulings`. A confirmation whose recommended option needs the person's input, such as adjusting the slicing, stops.
+At a confirmation gate, a continuous run still prints the title and the state, then one line, `Continuous run: took <option>.`, and appends `- Continuous run, <skill>: <gate title> Took: <option>. By: agent, coordinator, <model>.` to `rulings.md` in the workspace folder of the item. `deliver` turns those lines into rows of `## Agent rulings`. A confirmation whose recommended option needs the person's input, such as adjusting the slicing, stops.
 
-A decision gate with no open item counts as a confirmation: a reconciliation with no `D-n`, or a golden-path review with no decision row. The exception never applies to the golden-path review of a new golden path (version `1.0.0`): it always stops. An extension with no new or changed decision may pass. A `D-n` with a human executor does not stop a continuous run: its `[HUMAN]` task stays open, the run goes on unless that task blocks a later one, and the step appears under `Pending human execution` in the PR.
+A decision gate with no open item counts as a confirmation: a reconciliation with no `D-n`. A reconciliation whose open `D-n` are all two-way, with an agent executor, counts as one too: the coordinator closes them as recommended, each `Decided` line names it as the author, and the PR lists them. A one-way `D-n` with an agent executor always stops: no agent closes it. The exception never applies to the golden-path review gate: every change to a golden path stops for the person, a new golden path, an extension, a move to an automated check and a maintenance edit alike, and `pre-commit` refuses the golden-path file until `rulings.md` records the person's answer. A `D-n` with a human executor does not stop a continuous run: its `[HUMAN]` task stays open, the run goes on unless that task blocks a later one, and the step appears under `Pending human execution` in the PR.
 
 A continuous run passes gates only. A question that gathers input, such as the interview of `breakdown` or the repositories that consume a contract, still waits for the answer.
 
 ## Failing tests
 
-A red test is a diagnosis before it is a fix. Before editing any file, write the verdict:
+A red test is a diagnosis before it is a fix. Before editing any file, write the verdict in `<workspace>/<id>/rulings.md`, the rulings file of the item:
 
 ```
 VERDICT — <test file>::<case name>
@@ -153,11 +157,19 @@ Why: <the correct behavior, with the file:line that defines it>
 I will edit: <file>
 ```
 
-If the wrong artifact is the design doc, stop and bring it to the human. A design doc is not fixed during execution.
+The `I will edit:` line names each file the verdict frees, by its path from the repository root. If the wrong artifact is the design doc, stop and bring it to the human. A design doc is not fixed during execution.
 
 Editing an existing test without a written verdict is a scope violation, even when the suite turns green. These count as editing a test: loosening an assertion, changing the expected value, skipping a case, widening a mock or a fixture so it accepts the current output, and deleting a case.
 
+Adding a case is not editing a test: a change that keeps every existing line of the file, in order, needs no verdict, and neither does a new test file. Changing or removing any existing line does. Hooks hold this rule for every file that matches `verify.test_globs` and exists on `project.base_branch`: the agent harness denies an edit that changes or removes a line, and `pre-commit` refuses a staged change that deletes a line or the file, until a verdict in the workspace names the file. An addition can still widen what a fixture accepts without touching an old line; the whole-branch review is there to catch that.
+
 The rule asks for a diagnosis instead of saying "do not change tests" on purpose. A ban gets worked around. A written diagnosis forces the question "which artifact is wrong?" to be answered before the first edit.
+
+## Proof
+
+A claim about the state of the system carries its proof: the command and an excerpt of its output, or the `file:line` that shows it. That covers a check that passes or fails, a failure called pre-existing, the cause of a bug, a gain in time or size, a behavior that works in real use, and a premise handed to the next agent. A failure is pre-existing only when it fails the same way on the target branch, never by comparison with another branch. A hypothesis is fine when it says it is one.
+
+A claim with no proof is written `NOT VERIFIED`, with what would prove it, and a summary never rounds it up to a pass. A proof names the revision it ran on: a result from an earlier commit is reported with that commit.
 
 ## Agent artifacts are not versioned
 

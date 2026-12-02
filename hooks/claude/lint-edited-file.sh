@@ -8,22 +8,6 @@ lib=${RASTRO_LIB:-$(dirname "$0")/../lib}
 . "$lib/metrics.sh"
 RASTRO_CONFIG=$(rastro_config_path) || exit 0
 
-relative_to_root() {
-  local root=${1//\\//} path=${2//\\//} rel=""
-  [[ $root =~ ^([A-Za-z]):/(.*)$ ]] && root=/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}
-  [[ $path =~ ^([A-Za-z]):/(.*)$ ]] && path=/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}
-  root=${root%/}
-  shopt -s nocasematch
-  case $path in
-    "$root"/*) rel=${path:${#root}+1} ;;
-    /*) ;;
-    *) rel=${path#./} ;;
-  esac
-  shopt -u nocasematch
-  [ -n "$rel" ] || return 1
-  printf '%s' "$rel"
-}
-
 input=$(cat)
 file=$(rastro_json_string file_path <<<"$input")
 session=$(rastro_json_string session_id <<<"$input")
@@ -33,7 +17,7 @@ lint=$(rastro_config_get verify.lint_file)
 [ -n "$lint" ] || exit 0
 globs=$(rastro_config_list verify.source_globs)
 root=$(rastro_root)
-rel=$(relative_to_root "$root" "$file") || exit 0
+rel=$(rastro_relative_to_root "$root" "$file") || exit 0
 
 matched=0
 while IFS= read -r glob; do

@@ -2,7 +2,7 @@
 
 _RASTRO_FORBIDDEN_LOADED=0
 _RASTRO_FORBIDDEN=()
-_RASTRO_DEFAULT_FORBIDDEN=$'.env*\n*.bak'
+_RASTRO_DEFAULT_FORBIDDEN=$'.env*\n!.env.example\n*.bak'
 
 rastro_path_matches() {
   local path=$1 pattern=$2 anywhere=0 anchored=0 rest segment
@@ -46,6 +46,25 @@ rastro_path_matches() {
   done
 }
 
+# rastro_relative_to_root ROOT PATH: prints PATH relative to ROOT. PATH may be
+# absolute, in Windows drive form, or already relative. Status 1 when it is
+# outside ROOT.
+rastro_relative_to_root() {
+  local root=${1//\\//} path=${2//\\//} rel=""
+  [[ $root =~ ^([A-Za-z]):/(.*)$ ]] && root=/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}
+  [[ $path =~ ^([A-Za-z]):/(.*)$ ]] && path=/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}
+  root=${root%/}
+  shopt -s nocasematch
+  case $path in
+    "$root"/*) rel=${path:${#root}+1} ;;
+    /*) ;;
+    *) rel=${path#./} ;;
+  esac
+  shopt -u nocasematch
+  [ -n "$rel" ] || return 1
+  printf '%s' "$rel"
+}
+
 rastro_glob_match() {
   local glob=${2//'**/'/*}
   [[ $1 == $glob ]]
@@ -78,15 +97,18 @@ rastro_forbidden_load() {
   _RASTRO_FORBIDDEN_LOADED=1
 }
 
+# Last matching pattern wins; a leading ! re-allows what an earlier pattern forbade.
 rastro_path_forbidden() {
-  local pattern
+  local pattern verdict=1
   [ "$_RASTRO_FORBIDDEN_LOADED" = 1 ] || rastro_forbidden_load || return 2
   for pattern in ${_RASTRO_FORBIDDEN[@]+"${_RASTRO_FORBIDDEN[@]}"}; do
-    if rastro_path_matches "$1" "$pattern"; then
-      return 0
+    if [[ $pattern == '!'* ]]; then
+      ! rastro_path_matches "$1" "${pattern#!}" || verdict=1
+    else
+      ! rastro_path_matches "$1" "$pattern" || verdict=0
     fi
   done
-  return 1
+  return "$verdict"
 }
 
 rastro_report_forbidden() {

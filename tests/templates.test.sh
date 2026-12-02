@@ -65,7 +65,7 @@ test_markers_file() {
     '`## Reconciliation`' '`reconciliation.md`' '`NOT VERIFIED`' '`[HUMAN]`' '`[no PR]`' \
     '`## Context`' '`Decided (<YYYY-MM-DD>):`' '`D-n`' '`DT-nn`' \
     '| `follows` | `reconcile` → `implement` |' '| `new` |' '| `changes` |' '| `exists` |' '| `## Acceptance criteria` |' \
-    '`- Continuous run,`' '| `NOT VERIFIED` | `domain-context`, `audit` (the skill and its script) → every skill |'
+    '`- Continuous run,`' '| `NOT VERIFIED` | `domain-context`, `audit` (the skill and its script), `implement`, `deliver` → every skill and the PR reader |'
 }
 
 test_reconciliation() {
@@ -74,7 +74,7 @@ test_reconciliation() {
     '## Divergences: intent vs code' '## Already delivered' '## Not sized' \
     '## Code behavior the intent does not mention' '## Decisions to close with the team' \
     '**Recommendation:**' 'executor: human' 'Rollback:' 'Verification after running:' \
-    'Decided (' '`git log --oneline <sha>..<project.base_branch> -- <scope>`'
+    'Decided (' 'Way: two-way' 'Way: one-way —' '. By: ' '`git log --oneline <sha>..<project.base_branch> -- <scope>`'
   forbid_all reconciliation.md '<sha>..HEAD'
 }
 
@@ -107,7 +107,7 @@ test_work_item() {
 test_work_item_carries_human_execution() {
   local verdict
   require_file work-item.md || return 0
-  require_all work-item.md '| D-2 | <what has to happen, in one line> | human |' \
+  require_all work-item.md '| D-2 | <what has to happen, in one line> | one-way | human |' '| D-n | Decision | Way | Executor | Decided |' \
     'exempt from the 200-character budget' 'Artifact, verbatim from `reconciliation.md`:'
   verdict=$(section work-item.md Reconciliation | awk '
     $0 == "#### D-2 — human execution" { block = 1; next }
@@ -123,6 +123,29 @@ test_work_item_carries_human_execution() {
     }
   ')
   assert_eq ok "$verdict" "templates/work-item.md: each human D-n carries executor, environments, when, rollback, verification, then the artifact in a fence"
+}
+
+test_work_item_opens_for_people() {
+  local verdict
+  require_file work-item.md || return 0
+  require_all work-item.md 'As <observer>, I want <the change, in plain words>, so that <what it gives them>.' \
+    'Left out: <what this item does not do, in plain words>'
+  verdict=$(awk '
+    /^```/ { fenced = !fenced; next }
+    fenced { next }
+    NR == 1 && $0 == "---" { fm = 1; next }
+    fm && $0 == "---" { fm = 0; next }
+    fm { next }
+    /^## / { if (!people) print "technical heading before the part for people"; else if (!marker) print "marker inside a headed section"; else print "ok"; done = 1; exit }
+    /^As <observer>/ { people = 1 }
+    /^Rastro-Publication:/ { marker = 1 }
+    END { if (!done) print "no technical heading" }
+  ' "$tpl/work-item.md")
+  assert_eq ok "$verdict" "templates/work-item.md: the part for people and the publication marker come before the first technical heading"
+}
+
+test_design_doc_names_sources_to_check() {
+  require_all design-doc.md 'visual source' 'framework limits' 'state of the existing data'
 }
 
 test_design_doc() {
@@ -150,22 +173,27 @@ test_design_doc_reading_counts() {
 
 test_plan() {
   require_all plan.md \
-    '**Goal:**' '**Spec:**' '## Global Constraints' '## Expected test scenarios' \
+    '**Goal:**' '**Spec:**' '**Plan gate:**' '## Global Constraints' '## Expected test scenarios' \
     '**Given**' '**When**' '**Then**' '[HUMAN]' '**Executor:** human' '**Blocks:** Task' \
     '**Rollback:**' '### Golden paths this item creates or evolves' \
     'verified by <review | the command>' \
-    '**Footprint:**' '**Tier:**' '**Actual:**'
+    '**Footprint:**' '**Tier:**' '**Actual:**' \
+    '### Real verification' 'Task 1 is the thin path' '**Run:**' '**Proves:**' '**Needs:**' '**Result:**' \
+    'NOT VERIFIED' 'Run the real verification' '## Whole-branch review' '**Reviewer:**' '**Reviewed:**' \
+    '| Finding | Evidence | Outcome |'
 }
 
-test_config_names_the_env_example_trap() {
-  require_all config.yml '.env* also refuses .env.example.' 'Negation is not supported'
+test_config_names_negation_for_env_example() {
+  require_all config.yml 'starting with ! re-allows' '"!.env.example"'
 }
 
 test_pr_description() {
   require_all pr-description.md \
     '## Reviewer summary' '## Dependency state' '## Context' '## What this PR delivers' '## Closed decisions' '## Risks and rollback' \
     '## Verification' '## Next PRs' '## Divergences from the design doc' '## Recorded debt' \
-    '## Agent rulings' '## Pending human execution' '<details>' '## Golden paths created or evolved'
+    '## Agent rulings' '## Pending human execution' '<details>' '## Golden paths created or evolved' \
+    'or says `NOT VERIFIED`' '| Real verification, Task <n> |' '| Whole-branch review |' \
+    '| Decision | What was decided | Decided by | New in this PR |' '| Task | Finding | Ruling | Destination | By |'
 }
 
 test_calibration() {
@@ -284,10 +312,12 @@ test_reconciliation_has_five_sections
 test_reconciliation_not_sized_has_evidence
 test_work_item
 test_work_item_carries_human_execution
+test_work_item_opens_for_people
+test_design_doc_names_sources_to_check
 test_design_doc
 test_design_doc_reading_counts
 test_plan
-test_config_names_the_env_example_trap
+test_config_names_negation_for_env_example
 test_pr_description
 test_calibration
 test_stack_detection

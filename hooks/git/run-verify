@@ -3,6 +3,7 @@ set -eu
 lib=${RASTRO_LIB:-$(dirname "$0")/../lib}
 . "$lib/config.sh"
 . "$lib/paths.sh"
+. "$lib/requires.sh"
 RASTRO_CONFIG=$(rastro_config_path) || exit 0
 
 lint=$(rastro_config_get verify.lint)
@@ -50,6 +51,18 @@ if [ -z "$lint$typecheck$unit$integration" ]; then
 fi
 
 root=$(git rev-parse --show-toplevel 2>/dev/null) && cd "$root"
+
+# A missing prerequisite makes a verify command fail for the wrong reason, or
+# skip its tests and pass: stop before any command runs.
+rc=0
+missing=$(rastro_requires_check "$PWD") || rc=$?
+[ "$rc" -ne 2 ] || exit 2
+if [ -n "$missing" ]; then
+  while IFS= read -r line; do
+    printf 'rastro: %s\n' "$line" >&2
+  done <<<"$missing"
+  exit 1
+fi
 
 run_step() {
   local rc=0

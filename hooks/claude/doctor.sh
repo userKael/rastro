@@ -43,6 +43,8 @@ fi
 framework=${RASTRO_ROOT:-${CLAUDE_PLUGIN_ROOT:-$(dirname "$0")/../..}}
 
 cfg=$(rastro_config_path) || {
+  # Outside a git work tree this is not a project: say nothing.
+  git -C "$(rastro_root)" rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
   printf 'rastro doctor: no .rastro/config.yml found. Run the setup skill, or rastro:init in a directory with no source code.\n'
   exit 0
 }
@@ -268,6 +270,25 @@ if get verify.lint_file && [ -n "$val" ]; then
   if ! (cd "$root" 2>/dev/null && command -v -- "$lint_bin" >/dev/null 2>&1); then
     problem "verify.lint_file runs $lint_bin, which is not on PATH; the lint hooks cannot lint an edited file until it is installed"
   fi
+fi
+
+if get verify.requires; then
+  case $val in
+    "" | "[]") ;;
+    *)
+      if . "$lib/requires.sh" 2>/dev/null; then
+        while IFS= read -r line; do
+          [ -z "$line" ] || checks=$((checks + 1))
+        done <<<"$(rastro_config_list verify.requires 2>/dev/null)"
+        while IFS= read -r line; do
+          [ -z "$line" ] || problem "$line"
+        done <<<"$(rastro_requires_check "$root" 2>/dev/null)"
+      else
+        checks=$((checks + 1))
+        problem "could not check verify.requires: $lib/requires.sh not found"
+      fi
+      ;;
+  esac
 fi
 
 read_kind k_docs docs.kind repo

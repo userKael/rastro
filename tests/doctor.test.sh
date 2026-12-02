@@ -547,6 +547,14 @@ test_doctor_without_config() {
   assert_eq "rastro doctor: no .rastro/config.yml found. Run the setup skill, or rastro:init in a directory with no source code." "$OUT" "no config: single line"
   assert_eq "" "$ERR" "no config: silent stderr"
 }
+test_doctor_silent_outside_git_work_tree() {
+  local dir="$RASTRO_TEST_TMP/scratch"
+  mkdir -p "$dir"
+  run_doctor "$dir"
+  assert_status 0 "not a git repo: status"
+  assert_eq "" "$OUT" "not a git repo: silent stdout"
+  assert_eq "" "$ERR" "not a git repo: silent stderr"
+}
 test_doctor_ok() {
   local repo
   repo=$(new_repo doctor-ok)
@@ -1037,6 +1045,123 @@ test_doctor_missing_lib_never_blocks() {
   assert_closing 1 "missing lib"
 }
 
+REQ_TAIL="the verify commands need it"
+REQ_FORMS="is not one of bin:<name>, env:<NAME>, file:<path>, tcp:<host>:<port>"
+set_requires() {
+  edit_config "$1" "s#^  unit: \"true\"#  unit: \"true\"\n  requires: $2#"
+}
+test_doctor_verify_requires_absent_is_silent() {
+  local repo
+  repo=$(new_repo doctor-ok)
+  run_doctor "$repo"
+  assert_not_contains "$OUT" "verify.requires" "requires absent: silent"
+  assert_closing 0 "requires absent"
+  set_requires "$repo" '[]'
+  run_doctor "$repo"
+  assert_not_contains "$OUT" "verify.requires" "requires empty: silent"
+  assert_closing 0 "requires empty"
+}
+test_doctor_verify_requires_bin() {
+  local repo
+  repo=$(new_repo doctor-ok)
+  mkdir -p "$repo/tools"
+  printf '#!/bin/sh\nexit 0\n' >"$repo/tools/check.sh"
+  chmod +x "$repo/tools/check.sh"
+  set_requires "$repo" '[rastro-no-such-tool, bin:bash, "bin:rastro-other-missing", bin:./tools/check.sh, bin:./tools/none.sh]'
+  run_doctor "$repo"
+  assert_status 0 "requires bin: status"
+  assert_contains "$OUT" "- PROBLEM: verify.requires: rastro-no-such-tool is not on PATH; $REQ_TAIL" "requires bin: a bare name is a binary"
+  assert_contains "$OUT" "- PROBLEM: verify.requires: rastro-other-missing is not on PATH; $REQ_TAIL" "requires bin: prefixed name"
+  assert_contains "$OUT" "- PROBLEM: verify.requires: ./tools/none.sh is not an executable file; $REQ_TAIL" "requires bin: relative path missing"
+  assert_not_contains "$OUT" "bash is not" "requires bin: bash found"
+  assert_not_contains "$OUT" "check.sh is not" "requires bin: relative path found from the repository root"
+  assert_closing 3 "requires bin"
+}
+test_doctor_verify_requires_env() {
+  local repo
+  repo=$(new_repo doctor-ok)
+  set_requires "$repo" '[env:RASTRO_REQ_SET, env:RASTRO_REQ_UNSET, env:RASTRO_REQ_EMPTY]'
+  unset RASTRO_REQ_UNSET
+  RASTRO_REQ_SET=rastro-secret-value RASTRO_REQ_EMPTY="" run_doctor "$repo"
+  assert_contains "$OUT" "- PROBLEM: verify.requires: env RASTRO_REQ_UNSET is not set; $REQ_TAIL" "requires env: unset"
+  assert_contains "$OUT" "- PROBLEM: verify.requires: env RASTRO_REQ_EMPTY is not set; $REQ_TAIL" "requires env: empty counts as not set"
+  assert_not_contains "$OUT" "RASTRO_REQ_SET" "requires env: set variable not reported"
+  assert_not_contains "$OUT" "rastro-secret-value" "requires env: the value is never printed"
+  assert_closing 2 "requires env"
+}
+test_doctor_verify_requires_file() {
+  local repo
+  repo=$(new_repo doctor-ok)
+  mkdir -p "$repo/docs"
+  printf 'x\n' >"$repo/docs/a b.txt"
+  set_requires "$repo" '[file:.rastro/config.yml, file:.env.test, "file:docs/a b.txt"]'
+  run_doctor "$repo"
+  assert_contains "$OUT" "- PROBLEM: verify.requires: file .env.test does not exist; $REQ_TAIL" "requires file: missing"
+  assert_not_contains "$OUT" "config.yml does not exist" "requires file: existing file found"
+  assert_not_contains "$OUT" "a b.txt does not exist" "requires file: quoted path with a space found"
+  assert_closing 1 "requires file"
+}
+test_doctor_verify_requires_tcp() {
+  local repo port_file port pid i=0
+  repo=$(new_repo doctor-ok)
+  set_requires "$repo" '[tcp:127.0.0.1:1]'
+  run_doctor "$repo"
+  assert_contains "$OUT" "- PROBLEM: verify.requires: nothing accepts connections at 127.0.0.1:1; $REQ_TAIL" "requires tcp: closed port"
+  assert_closing 1 "requires tcp closed"
+  command -v python3 >/dev/null 2>&1 || return 0
+  port_file="$RASTRO_TEST_TMP/tcp-port"
+  : >"$port_file"
+  python3 -c 'import socket, time
+s = socket.socket()
+s.bind(("127.0.0.1", 0))
+s.listen(8)
+print(s.getsockname()[1], flush=True)
+time.sleep(15)' >"$port_file" &
+  pid=$!
+  while [ ! -s "$port_file" ] && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+  port=$(<"$port_file")
+  edit_config "$repo" "s#requires: \[tcp:127.0.0.1:1\]#requires: [tcp:127.0.0.1:$port]#"
+  run_doctor "$repo"
+  kill "$pid" 2>/dev/null
+  wait "$pid" 2>/dev/null
+  assert_not_contains "$OUT" "nothing accepts connections" "requires tcp: open port found"
+  assert_closing 0 "requires tcp open"
+}
+test_doctor_verify_requires_malformed() {
+  local repo
+  repo=$(new_repo doctor-ok)
+  set_requires "$repo" '[svc:postgres, tcp:localhost, "env:BAD-NAME", "env:", tcp:localhost:port]'
+  run_doctor "$repo"
+  assert_contains "$OUT" "- PROBLEM: verify.requires: svc:postgres $REQ_FORMS" "requires malformed: unknown kind"
+  assert_contains "$OUT" "- PROBLEM: verify.requires: tcp:localhost $REQ_FORMS" "requires malformed: tcp without port"
+  assert_contains "$OUT" "- PROBLEM: verify.requires: env:BAD-NAME $REQ_FORMS" "requires malformed: bad variable name"
+  assert_contains "$OUT" "- PROBLEM: verify.requires: env: $REQ_FORMS" "requires malformed: empty name"
+  assert_contains "$OUT" "- PROBLEM: verify.requires: tcp:localhost:port $REQ_FORMS" "requires malformed: non-numeric port"
+  assert_closing 5 "requires malformed"
+}
+test_doctor_verify_requires_block_list() {
+  local repo
+  repo=$(new_repo doctor-ok)
+  edit_config "$repo" 's#^  unit: "true"#  unit: "true"\n  requires:\n    - ffmpeg#'
+  run_doctor "$repo"
+  assert_status 0 "requires block list: status"
+  assert_contains "$OUT" "- PROBLEM: config key verify.requires uses an unsupported list form; write it inline as [a, b]" "requires block list: reader message"
+  assert_closing 1 "requires block list"
+}
+test_doctor_verify_requires_lib_missing_never_blocks() {
+  local repo lib
+  repo=$(new_repo doctor-ok)
+  set_requires "$repo" '[rastro-no-such-tool]'
+  lib="$RASTRO_TEST_TMP/lib-no-requires"
+  rm -rf "$lib"
+  cp -R "$RASTRO_TESTS_DIR/../hooks/lib" "$lib"
+  rm -f "$lib/requires.sh"
+  run_cmd env CLAUDE_PROJECT_DIR="$repo" RASTRO_ROOT="$FIXTURE_ROOT" RASTRO_LIB="$lib" HOME="$EMPTY_HOME" bash "$DOCTOR"
+  assert_status 0 "requires lib missing: status"
+  assert_contains "$OUT" "- PROBLEM: could not check verify.requires: $lib/requires.sh not found" "requires lib missing: reported"
+  assert_closing 1 "requires lib missing"
+}
+
 test_doctor_without_config
 test_doctor_ok
 test_doctor_projects_without_project_number
@@ -1062,6 +1187,14 @@ test_doctor_local_tracker_ok
 test_doctor_local_dir_in_workspace
 test_doctor_local_dir_in_default_workspace
 test_doctor_lint_file_command
+test_doctor_verify_requires_absent_is_silent
+test_doctor_verify_requires_bin
+test_doctor_verify_requires_env
+test_doctor_verify_requires_file
+test_doctor_verify_requires_tcp
+test_doctor_verify_requires_malformed
+test_doctor_verify_requires_block_list
+test_doctor_verify_requires_lib_missing_never_blocks
 test_doctor_local_dir_ignored_for_other_trackers
 test_doctor_duplicate_ids
 test_doctor_duplicate_ids_need_a_key
@@ -1116,4 +1249,5 @@ test_doctor_boundary_security_retired_skipped
 test_doctor_boundary_types_not_a_layer
 test_doctor_boundary_types_without_layers
 test_doctor_boundary_types_block_list
+test_doctor_silent_outside_git_work_tree
 finish

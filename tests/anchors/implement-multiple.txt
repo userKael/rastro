@@ -10,3 +10,10 @@ Only the coordinator continues publication
 A verified branch without an open PR is reported as prepared.
 No worker merges a PR or executes a `[HUMAN]` task.
 Exclude completed and in-progress slices from fresh dispatch
+the result of each real verification, its whole-branch review
+Each claim of the report carries its proof or says `NOT VERIFIED`.
+the coordinator requires the whole-branch review of `implement` on the verified commit
+When it is missing, says `same session`, or the head moved after it, the coordinator dispatches the review with a fresh context
+real verifications that ended `NOT VERIFIED`
+The coordinator never closes a `Closes: human.` gate itself
+commit the first instance alone, leave the draft uncommitted

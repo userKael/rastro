@@ -42,3 +42,9 @@ the type joins `architecture.boundary_types`
 lists its threats, the control for each and how each is verified
 or the `DT-nn` that adds its layer says it crosses a trust boundary, it is a boundary type
 whose type is in `architecture.boundary_types`, or whose `DT-nn` says it crosses a trust boundary, lists its threats
+a link any agent can open
+The limits of the framework and the platform on the changed path
+The state of existing data the change reads or reshapes
+A design that assumes an empty store breaks on the first old record.
+names a visual source any agent can open
+"No migration" is a claim and carries its evidence.

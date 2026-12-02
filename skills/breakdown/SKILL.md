@@ -238,13 +238,40 @@ Apply only when the type is story. All five items are required.
 
 H1 replaces the product-or-platform classification. The two differ in the observer, not in the rule: for platform work, the observer is a developer, the CI or an event consumer. Do not ask "is this product or platform?". Part of the real stories fits neither; measure on your backlog how many.
 
-H5 is a declared proxy. It does not prove the story fits a sprint. It proves the story is understood well enough to start. A failing H5 means not understood, not necessarily too big. Return the story with what is missing, never with "split it more".
-
-When `reconcile` reported its size signal, count it as an H5 failure and take it to the gate. The threshold lives only in `reconcile`, because a number repeated in two files diverges.
+H5 is a declared proxy for being understood. It does not prove the story fits a sprint. It proves the story is understood well enough to start. A failing H5 means not understood: return the story to the person with what is missing, never with "split it more", because cutting a story nobody understands yields smaller stories nobody understands. Too big is a different failure, with a different exit: the size check below.
 
 rastro ships no number that says how strictly to apply this rule. Measure on your backlog the share of stories without subtasks and their cancellation rate, and record both in `.rastro/CALIBRATION.md`.
 
-When `.rastro/profiles/breakdown.md` has a `## Story rule` section, it replaces H1 to H5.
+When `.rastro/profiles/breakdown.md` has a `## Story rule` section, it replaces H1 to H5. When that rule carries its own size item, the item replaces the count of systems and deliverables below. The size signal of `reconcile` still counts as a size failure, and a size failure is still cut, never returned.
+
+#### Size: one system, one deliverable
+
+The size check applies to a story and to a task. A bug restores one violated contract: its size signal becomes a note at the gate, and the check does not run.
+
+Count, from the declared scope and the observer's assertion:
+
+- **Systems.** A system is released on its own: a repository, or an application or service of a repository that deploys apart from the rest. The modules of one deployable are one system.
+- **Deliverables.** A deliverable is one outcome that reaches production on its own, without leaving a behavior half done, and that the observer can affirm. Two assertions that hold apart from each other are two deliverables.
+
+The item fails the size check when it counts more than one system, more than one deliverable, or when `reconcile` reported its size signal. The threshold lives only in `reconcile`, because a number repeated in two files diverges.
+
+One exception: a slice in another system that only adapts the consumer of a contract this item changes does not count as a second system. The item that changes a contract owns the fix of its consumers. Name the consumer and the contract in a note at the gate, so the exception is visible.
+
+#### Too big: cut along a SPIDR axis
+
+A size failure means too big, not misunderstood. The exit is a cut, never a return to the person. Look for the cut along five axes, and keep only those the reconciliation supports with a `file:line`:
+
+| Axis | The cut | Fits when |
+|---|---|---|
+| Spike | a `[no PR]` investigation settles one unknown first, and the rest waits for its answer | the rest is writable today and one open question inflates it; when no root slice is writable today, it is H5, not a spike |
+| Paths | the simplest path first, end to end; each alternative or error path later | the flow branches |
+| Interfaces | one system, channel or consumer at a time | the item crosses systems or serves several channels |
+| Data | one subset of the data first: a type, a format, a range | the behavior varies with the kind of data |
+| Rules | the simplest rule first; each further business rule later | the behavior carries several rules or validations |
+
+Show the candidate axes at the gate, each with the cut it yields and its anchor. The person chooses one through **Adjust the slicing**. This run keeps one part: the thin path when the cut is by Paths, Data or Rules, otherwise the part the others need. Each other part is a separate intent, recorded under Sources as 2.1 does, for its own run of this skill, which reconciles it on its own. The declared scope narrows to the kept part, the reconciliation rows outside it leave the item, and the size check runs again on what is left.
+
+Creating an item that fails the size check is the person's call, never the recommendation. Record it in the item's Context as `Size: kept whole: <reason>, by <person>`, so whoever implements it knows the size was a choice.
 
 ### 4.3 Subtask rule: S1 to S4
 
@@ -276,7 +303,7 @@ Summaries that fail:
 - `Smoother browsing`: no object
 - `Catch up with what the bookstore team agreed`: says neither what nor where
 
-Prefer complete, independently reviewable slices. A foundation can deliver a testable contract of its own when the reconciliation shows that other slices require it. The display number in the title helps readers refer to a slice. It never establishes a dependency.
+Prefer complete, independently reviewable slices. For a feature, make S-01 the thin path: the simplest behavior of the story, end to end through every layer the story crosses, with an end-to-end acceptance check. The slices after it add paths, data and rules to a path that already runs. `implement` repeats the shape inside each item, where Task 1 is the thin path of its plan. A foundation can deliver a testable contract of its own when the reconciliation shows that other slices require it and no thin path can cross the layers before it. Say why in a note at the gate. The display number in the title helps readers refer to a slice. It never establishes a dependency.
 
 A `no golden path` or `extends` row of the reconciliation never becomes its own subtask. The subtask that delivers the first instance writes the golden path, and the subtask that delivers the extension raises its version. A golden path with no instance has nothing to point at, and an instance with no golden path is the drift the reconciliation found.
 
@@ -339,7 +366,7 @@ Freeze the packet at `<workspace>/breakdown-<slug>/publication/` with a fresh ra
 
 Stop. Nothing has been created yet. Print the title, state, graph proposal and complete publication preview:
 
-**Gate — slicing of <slug> proposed: create the items?** Class: fork. Mode: confirmation.
+**Gate — slicing of <slug> proposed: create the items?** Class: fork. Mode: confirmation. Closes: human or coordinator.
 
 ```markdown
 | | |
@@ -347,8 +374,8 @@ Stop. Nothing has been created yet. Print the title, state, graph proposal and c
 | Base | `<base_branch>@<sha7>` |
 | Type | <bug / task / story>: <reason in at most four words> |
 | Story rule | <5 of 5 / FAILS H<n> / not applicable: task or bug> |
-| Merge test | <n> initial slices, <k> final / not applicable: one slice> |
-| Merged pairs | <3+4, 6+7 / none> |
+| Size | <1 system, 1 deliverable / TOO BIG: <counts or size signal> / not applicable: bug> |
+| Merge test | <n> initial slices, <k> final, merged <3+4, 6+7 / none> / not applicable: one slice> |
 | Observer | <observer>: "<assertion in one sentence>" |
 
 | Slice | Outcome and acceptance check | Anchor | depends_on | Branch target |
@@ -358,11 +385,11 @@ Stop. Nothing has been created yet. Print the title, state, graph proposal and c
 Nothing has been created yet.
 ```
 
-Show the frozen publication preview from 4.9 below the table. A failed rule item becomes one note below the state table, naming the item, such as `H4`, and what is missing. The recommended option then becomes adjust, not create. A type substitution and each gate check from `## Additional checks` also become notes. A failing gate check makes the recommended option adjust too.
+Show the frozen publication preview from 4.9 below the table. A failed rule item becomes one note below the state table, naming the item, such as `H4`, and what is missing. The recommended option then becomes adjust, not create. A size failure becomes one note with the candidate axes, each with its cut and anchor, such as `Too big: 2 systems. Interfaces: catalog first (src/catalog/api.ts:40), then orders`, and the recommended option becomes adjust too. A consumer exception, a bug's size signal and a foundation that comes before the thin path each become a note. A type substitution and each gate check from `## Additional checks` also become notes. A failing gate check makes the recommended option adjust too.
 
 Then ask with the structured question tool, recommended option first, without repeating the options in the text above it:
 
-- **Create** (recommended when the story rule passes 5 of 5 or does not apply): creates the items; with `tracker: local`, it also pushes the item branch and opens the item PR. No implementation branch and no code.
+- **Create** (recommended when the story rule passes 5 of 5 or does not apply, and the size check passes or does not apply): creates the items; with `tracker: local`, it also pushes the item branch and opens the item PR. No implementation branch and no code.
 - **Adjust the slicing**: the human says what changes, and the gate runs again.
 - **Stop**: nothing is created. The run ends, and `<workspace>/mode` is deleted.
 
@@ -376,6 +403,7 @@ Read `.rastro/adapters/tracker/<kind>.md` when it exists, otherwise `${CLAUDE_PL
 
 Write it from `${CLAUDE_PLUGIN_ROOT}/templates/work-item.md`, in `project.languages.human`. `## Reconciliation` stays literal. A task or a bug with no subtasks gets the same description.
 
+- **Opening for people:** two or three plain lines, with no heading, above the technical sections: "As <observer>, I want <the change>, so that <what it gives them>", or for a bug the contract and what happens instead, then what the item leaves out. It restates H1 and H2 for a person who will not read the tables. No file, symbol or path. A subtask needs none: its summary, `PR <N> — <artifact>: <consequence>`, already is one.
 - **Context:** 2 to 4 lines on why the item exists. It points to the source and never repeats the design doc.
 - **Observer and assertion:** H1 and H2.
 - **Scope:** H4, plus the declared scope of the reconciliation, with the paths of its `exists` and `changes` items. `implement` filters the delta revalidation by this list. For the walking skeleton, whose modules are "none yet", the list is the paths the skeleton creates, one per component, so the delta revalidation has a path and `implement` never stops to ask for one.
@@ -436,7 +464,7 @@ Write the top item id, or the flat graph's publication id, on the `item:` line o
 
 Print the title, then the state, with the created ids linked:
 
-**Gate — <id> created: implement <ready slice / the item> now?** Class: fork. Mode: confirmation.
+**Gate — <id> created: implement <ready slice / the item> now?** Class: fork. Mode: confirmation. Closes: human or coordinator.
 
 ```markdown
 | | |
