@@ -8,6 +8,13 @@
 - Golden paths keep canonical examples instead of a growing inventory. Optional discovery globs let audit report changed candidate components without editing the golden path for each follower.
 - PR descriptions begin with a reviewer summary and actual dependency state.
 
+### Proof and real verification
+
+- Each task of an `implement` plan declares a real verification: a run with the real binary, database, build, screen or CLI, besides its tests. Task 1 is the thin path, end to end through every layer the item crosses. Its result is recorded with the commit it ran on, or as `NOT VERIFIED` with who runs what.
+- Proof or `NOT VERIFIED` is doctrine: every claim of state in a report, a handoff, a gate or a PR description carries the command and an excerpt of its output, or the `file:line`. A failure is pre-existing only when proved on the target branch. The AGENTS.md block gains a `## Proof` section.
+- New config key `verify.requires`: an inline list of what the verify commands need, as `bin:`, `env:`, `file:` or `tcp:` entries. The doctor reports each missing entry, and `run-verify` stops before any command runs, so CI cannot pass by skipping tests. Nothing is executed to check. `setup` asks for it and proposes entries from the CI workflow.
+- A review of the whole branch against its target closes every item in `implement`, inline or with subagents, recorded in the plan with its finding count. The `implement-multiple` coordinator runs a fresh-context one before publication when a worker's is missing or stale, and `deliver` sends a branch without one back to `implement`. A branch started before this change has none: run `implement` again on its item, which resumes the branch and adds the review.
+
 ## 0.2.0
 
 The harness now grows with the project: golden paths are written from the first instance of a component type, a project can start from an empty directory, and drift is audited over time.
