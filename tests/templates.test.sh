@@ -150,7 +150,7 @@ test_design_doc_reading_counts() {
 
 test_plan() {
   require_all plan.md \
-    '**Goal:**' '**Spec:**' '## Global Constraints' '## Expected test scenarios' \
+    '**Goal:**' '**Spec:**' '**Plan gate:**' '## Global Constraints' '## Expected test scenarios' \
     '**Given**' '**When**' '**Then**' '[HUMAN]' '**Executor:** human' '**Blocks:** Task' \
     '**Rollback:**' '### Golden paths this item creates or evolves' \
     'verified by <review | the command>' \
@@ -169,7 +169,8 @@ test_pr_description() {
     '## Reviewer summary' '## Dependency state' '## Context' '## What this PR delivers' '## Closed decisions' '## Risks and rollback' \
     '## Verification' '## Next PRs' '## Divergences from the design doc' '## Recorded debt' \
     '## Agent rulings' '## Pending human execution' '<details>' '## Golden paths created or evolved' \
-    'or says `NOT VERIFIED`' '| Real verification, Task <n> |' '| Whole-branch review |'
+    'or says `NOT VERIFIED`' '| Real verification, Task <n> |' '| Whole-branch review |' \
+    '| Decision | What was decided | Decided by | New in this PR |' '| Task | Finding | Ruling | Destination | By |'
 }
 
 test_calibration() {

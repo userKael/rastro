@@ -28,7 +28,7 @@ Steps 0 to 10 run in order, then the continuity gate. This skill does not write 
 
 `AGENTS.md` › the team profile › the defaults of this skill › the superpowers defaults. That order governs rules and conventions.
 
-Doctrine is not overridable: not by a profile, not by AGENTS.md, not by any other skill. In this skill, doctrine is: every gate stops by default, the final verification gate is absolute, every claim carries its proof (the command and an excerpt of its output, or the `file:line`) or says `NOT VERIFIED`, no PR opens without the whole-branch review of `implement`, and agent artifacts are never versioned or cited.
+Doctrine is not overridable: not by a profile, not by AGENTS.md, not by any other skill. In this skill, doctrine is: every gate stops by default, the final verification gate is absolute, every claim carries its proof (the command and an excerpt of its output, or the `file:line`) or says `NOT VERIFIED`, no PR opens without the whole-branch review of `implement`, every decision in the PR names who took it and never credits the person with an agent's choice, and agent artifacts are never versioned or cited.
 
 The rules at `architecture.rules` and the conventions in the AGENTS.md block precede this skill. It cites them by rule ID or by section title, and never copies their text: a copied rule drifts from its source.
 
@@ -191,14 +191,14 @@ Rules by section:
 - **Dependency state.** Show the effective target and the declared prerequisites with links or evidence, including any unmerged code or human steps. Retain the summary and dependency state at the top even when a project profile customizes later sections.
 - **Context.** The Step 0 fields, with no placeholder and no "to be defined". The design doc enters as link, version and date, never as content. The plan enters as content in the collapsed block at the end, never as a path. When this PR adds or changes a design doc, Context also carries three counts of that document: required sections, optional sections and `DT-nn`. Each count comes with the count of the previous version, both taken from the materialized markdown.
 - **What this PR delivers.** The contract and its edge: changed signatures, new fields, error statuses. When the error contract of the design doc differs from what the code maps, the implementation wins, and the divergence is recorded here.
-- **Closed decisions.** By ID. A decision taken during implementation that is not in the design doc is marked new.
+- **Closed decisions.** By ID, with who decided, from the `By:` of its record: the person, or the agent and its role. An answer recorded without `By:` is written `NOT VERIFIED` in that column, never credited to the person. A decision taken during implementation that is not in the design doc is marked new.
 - **Risks and rollback.** The order that cannot be inverted, the compensation, and what happens when the change fails halfway.
 - **Verification.** The exact numbers from Step 8, never a checkbox. One row per real verification of the plan, with the commit it ran on, or `NOT VERIFIED` with who runs what. One row with the whole-branch review: its reviewer, the range it read and its count of findings, fixed and recorded.
 - **Next PRs.** Only directly related slices that are ready or waiting. Show their actual prerequisite keys and current state.
 - **Reconciliation.** Link to the holder when a tracker publishes it. With `tracker: none`, include the five tables and any reviewed human-execution blocks here. Collapse the full content when supported.
 - **Divergences from the design doc.** Transposed from `reconciliation.md`. Without it the reviewer rereads the design doc and concludes the PR is wrong.
 - **Recorded debt.** What was left out on purpose: the branch name divergence of Step 2, the commits Step 3 could not rewrite, a red check proven pre-existing in Step 8, and every ⚠ of Step 6 that was not fixed.
-- **Golden paths created or evolved.** Only when the branch created a golden path or changed its version. One row per golden path, from its `## History`.
+- **Golden paths created or evolved.** Only when the branch changed a golden path file. One row per golden path, from its `## History`, with the person who closed its review gate, from the `- Golden path` line of `rulings.md`.
 - **Rule self-check.** Only when Step 6 left a ⚠.
 - **Agent rulings.** From Step 7. Removed whole when Step 7 writes no row.
 - **Executed plan.** The whole content of `plan.md`. Collapsed when the `collapsible` capability of the code-host adapter says supported, otherwise a plain section marked optional in its title. When the plan dominates the description, cut the tasks already delivered by prerequisite PRs and say they were cut.
@@ -230,13 +230,13 @@ A current golden path with `verified_by: review` is a candidate for an automated
 
 ## Step 7 — Agent rulings
 
-`<workspace>/<id>/rulings.md` holds two kinds of line. After subagent execution, `implement` appended the rulings it extracted before deleting the subagent workspace. In a continuous run, each confirmation gate appended a line that starts with `- Continuous run,`. Read the file when it exists.
+`<workspace>/<id>/rulings.md` holds four kinds of entry. After subagent execution, `implement` appended the rulings it extracted before deleting the subagent workspace. In a continuous run, each confirmation gate, and each two-way `D-n` the coordinator closed, appended a line that starts with `- Continuous run,`. Before editing an existing test, the agent wrote a `VERDICT` block. At each golden-path review gate, `implement` wrote a line that starts with `- Golden path`. Read the file when it exists.
 
 If the file holds no subagent ruling and the subagent workspace still exists, extract now from its ledger every line that carries `Ruling:`, `parked` or `minor (deferred)`. Once that workspace is deleted, nothing is recoverable.
 
 Write one row per ruling in `## Agent rulings`: the task, the finding, the ruling, and where it went (a next item, recorded debt, or dropped). Subagents read local files and never see the session that dispatched them. A ruling that lives only in their workspace never reaches the human reviewer, and the PR description is the one durable place.
 
-Write one row per `- Continuous run,` line too: the skill as the task, the gate title as the finding, the option taken as the ruling, and `continuous run` as where it went. Identical `- Continuous run,` lines, such as the one a re-run of this skill appended again, become one row. The gate of Step 9 gets no row: the open PR is its record.
+Write one row per `- Continuous run,` line too: the skill as the task, the gate title as the finding, the option taken as the ruling, and `continuous run` as where it went. Write one row per `VERDICT` block: the test file and case as the task, the wrong artifact as the finding, the why as the ruling, and the files of its `I will edit:` line as where it went. A reviewer reads there why an existing test changed. The `- Golden path` lines get no row here: they go to `## Golden paths created or evolved`. Every row carries its author in the `By` column, from the `By:` of its line, or the role of the agent that wrote it. Identical `- Continuous run,` lines, such as the one a re-run of this skill appended again, become one row. The gate of Step 9 gets no row: the open PR is its record.
 
 When the file is absent and there was no subagent execution, remove the section whole. Never leave an empty heading.
 

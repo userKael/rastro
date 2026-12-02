@@ -32,9 +32,9 @@
 
 ## Closed decisions
 
-| Decision | What was decided | New in this PR |
-|---|---|---|
-| `DT-nn` or `D-n` | <the choice> | <yes or no> |
+| Decision | What was decided | Decided by | New in this PR |
+|---|---|---|---|
+| `DT-nn` or `D-n` | <the choice> | <human, name; or agent, role; or NOT VERIFIED> | <yes or no> |
 
 ## Risks and rollback
 
@@ -72,11 +72,11 @@ Link the reconciliation holder for a tracked item. With `tracker: none`, use the
 
 ## Golden paths created or evolved
 
-Include only when this branch created a golden path or changed its version.
+Include only when this branch changed a golden path file.
 
-| Golden path | Change | Version | Instance |
-|---|---|---|---|
-| `<id>` | <created, extended or changed> | <old> → <new> | `<file:line>` |
+| Golden path | Change | Version | Instance | Gate closed by |
+|---|---|---|---|---|
+| `<id>` | <created, extended or changed> | <old> → <new> | `<file:line>` | <human, name> |
 
 ## Rule self-check
 
@@ -88,9 +88,9 @@ Include only when a rule is flagged ⚠.
 
 ## Agent rulings
 
-| Task | Finding | Ruling | Destination |
-|---|---|---|---|
-| <task> | <what the agent found> | <what it decided> | <where the decision went> |
+| Task | Finding | Ruling | Destination | By |
+|---|---|---|---|---|
+| <task, or the test file and case of a verdict> | <what the agent found> | <what it decided> | <where the decision went> | <agent, role> |
 
 <details>
 <summary>Executed plan</summary>
