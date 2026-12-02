@@ -74,7 +74,7 @@ test_reconciliation() {
     '## Divergences: intent vs code' '## Already delivered' '## Not sized' \
     '## Code behavior the intent does not mention' '## Decisions to close with the team' \
     '**Recommendation:**' 'executor: human' 'Rollback:' 'Verification after running:' \
-    'Decided (' '`git log --oneline <sha>..<project.base_branch> -- <scope>`'
+    'Decided (' 'Way: two-way' 'Way: one-way —' '. By: ' '`git log --oneline <sha>..<project.base_branch> -- <scope>`'
   forbid_all reconciliation.md '<sha>..HEAD'
 }
 
@@ -107,7 +107,7 @@ test_work_item() {
 test_work_item_carries_human_execution() {
   local verdict
   require_file work-item.md || return 0
-  require_all work-item.md '| D-2 | <what has to happen, in one line> | human |' \
+  require_all work-item.md '| D-2 | <what has to happen, in one line> | one-way | human |' '| D-n | Decision | Way | Executor | Decided |' \
     'exempt from the 200-character budget' 'Artifact, verbatim from `reconciliation.md`:'
   verdict=$(section work-item.md Reconciliation | awk '
     $0 == "#### D-2 — human execution" { block = 1; next }
