@@ -79,8 +79,8 @@ In a continuous run, invoke it with the id.
 except its execution handoff: this skill's plan gate replaces it.
 The handoff of this skill replaces the branch-finishing step of `superpowers:subagent-driven-development` and `superpowers:executing-plans`.
 In a continuous run, never enter `superpowers:finishing-a-development-branch`: invoke `deliver`.
-Execution starts only after the plan is approved at the gate below, by the person or, in a continuous run, by the choice made at the start.
-reviewed at the plan gate by the person or, in a continuous run, by the choice made at the start
+Execution starts only after the plan is approved at the gate below, by the person or, in a continuous run, by the coordinator.
+reviewed at the plan gate by the person or, in a continuous run, by the coordinator
 A check marked as a gate that fails makes the recommended option of its gate "adjust", so that gate stops even in a continuous run.
 (template: `${CLAUDE_PLUGIN_ROOT}/templates/agents-md-block.md`). For a project whose AGENTS.md block predates the section
 how it is verified, `review` or the command

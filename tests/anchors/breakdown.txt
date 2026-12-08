@@ -50,12 +50,12 @@ create the items?** Class: fork. Mode: confirmation.
 now?** Class: fork. Mode: confirmation.
 ## Step 0 — Execution mode
 the top item of this run is `breakdown-<slug>`
-the choice made at the start answers it
+the person's request for it answers it
 the gate stops even in a continuous run
 ### 5.5 The run after creation
 <workspace>/<first id>/rulings.md
 (recommended in a continuous run)
-A continuous run is that choice, made at the start.
+The person's request for a continuous run is that choice.
 The confirmation lines taken before creation go to `<workspace>/breakdown-<slug>/rulings.md`.
 - **Stop**: nothing is created. The run ends, and `<workspace>/mode` is deleted.
 the PRs take days and involve other people. The run ends, and `<workspace>/mode` is deleted.

@@ -48,7 +48,7 @@ Every gate below stops by default and declares its class and its mode, following
 
 Read these before anything else. A violation means stop and report, never work around.
 
-1. **Never create an item before the slicing gate.** Automating creation makes the ceremony fast, not good, and a badly formed item costs more than it saves. Measure on your backlog how often items without subtasks get cancelled. `.rastro/CALIBRATION.md` holds that question. In a continuous run the gate still runs, and the choice made at the start answers it.
+1. **Never create an item before the slicing gate.** Automating creation makes the ceremony fast, not good, and a badly formed item costs more than it saves. Measure on your backlog how often items without subtasks get cancelled. `.rastro/CALIBRATION.md` holds that question. In a continuous run the gate still runs, and the person's request for it answers it.
 2. **Never slice without reconciliation.** The reconciliation produces the `file:line` evidence that S3 requires. Slicing without an anchor is speculation.
 3. **Never copy the design doc into the item.** The description points to the source and never rewrites it. Two copies of the same truth diverge.
 4. **The item type is an output, never a question.** Bug, task or story comes out of the reconciliation (4.1), not out of the interview. A taxonomy that depends on judgment does not converge across authors.
@@ -492,7 +492,7 @@ With `tracker: local` and an item PR not merged yet, the recommended option is *
 
 Without a structured question tool, end the turn with the question.
 
-When several roots are ready, offer each as a valid starting point. For the single-item continuous path, select the lowest stable key among ready agent-executed slices as a deterministic tie-break. Show any ready `[no PR]` slice to its human executor. When no agent-executed slice is ready, show the blockers and end the run. The default is to stop. Never go on to implementation without an explicit choice. A continuous run is that choice, made at the start. A flow of several PRs takes days and involves other people, and this skill does not pretend to run it in one go.
+When several roots are ready, offer each as a valid starting point. For the single-item continuous path, select the lowest stable key among ready agent-executed slices as a deterministic tie-break. Show any ready `[no PR]` slice to its human executor. When no agent-executed slice is ready, show the blockers and end the run. The default is to stop. Never go on to implementation without an explicit choice. The person's request for a continuous run is that choice. A flow of several PRs takes days and involves other people, and this skill does not pretend to run it in one go.
 
 ## Handoff
 

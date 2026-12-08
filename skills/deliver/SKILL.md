@@ -352,7 +352,7 @@ Then ask with the structured question tool, without repeating the options in the
 | Stop here (recommended when the run stops at every gate) | Hands the PR to review: automatic through the review port when `review.kind` is not `none`, and human always. The run ends, and `<workspace>/mode` is deleted |
 | Next item <id> (recommended in a continuous run) | Starts `implement` on that item: once the review of this PR is addressed, or, in a continuous run, at once, after the PR is handed to review |
 
-The default is to stop. A continuous run is the person's choice, made at the start, to go on: the line of this gate goes to `<workspace>/<next id>/rulings.md`, so it reaches the next PR. Under **Next item**, a continuous run hands this PR to review, as **Stop here** does, before it starts the next item.
+The default is to stop. A continuous run is the person's choice to go on: the line of this gate goes to `<workspace>/<next id>/rulings.md`, so it reaches the next PR. Under **Next item**, a continuous run hands this PR to review, as **Stop here** does, before it starts the next item.
 
 When no agent-executed slice is ready, there is nothing to choose. Show the evidence needed to unblock the waiting slices and report any pending human work, then print the gate title without the "continue to" question, and the state, hand the PR to review as **Stop here** does, end the run by deleting `<workspace>/mode`, and stop without asking.
 
