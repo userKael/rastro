@@ -77,4 +77,10 @@ run_step() {
 [ -z "$lint" ] || run_step verify.lint "$lint"
 [ -z "$typecheck" ] || run_step verify.typecheck "$typecheck"
 [ -z "$unit" ] || run_step verify.unit "$unit"
-[ "$run_integration" -eq 0 ] || run_step verify.integration "$integration"
+if [ "$run_integration" -eq 1 ]; then
+  run_step verify.integration "$integration"
+elif [ -n "$integration" ] && [ -z "$globs" ]; then
+  echo "rastro: skipped verify.integration: verify.integration_when is empty" >&2
+elif [ -n "$integration" ]; then
+  echo "rastro: skipped verify.integration: no changed path matches verify.integration_when" >&2
+fi

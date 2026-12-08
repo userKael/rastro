@@ -25,7 +25,7 @@ A request with no shape ("I want to rethink how stock reservation works") does n
 
 A repository with no source code yet starts at `rastro:init`. It records the first decisions as ADRs with the person, runs `setup`, and writes the walking skeleton as the intent of the first item, which `breakdown` takes. No golden path is written ahead of that code. In such a repository, the reconciliation's search for code behavior the intent does not mention is empty by construction: the gate says so, instead of treating the empty result as suspect.
 
-Every gate stops by default. No skill moves to the next stage without an explicit choice: at the gate, or, in a continuous run, at the start, as `## Execution mode` says.
+Every gate stops by default. No skill moves to the next stage without an explicit choice: at the gate, or, in a continuous run, when the person asked for it, as `## Execution mode` says.
 
 ## Non-negotiable rules
 
@@ -124,13 +124,13 @@ For a multi-slice run, the coordinator owns the mode, raises each gate a worker 
 
 ## Execution mode
 
-At the start of each run, the person chooses how the gates of that run behave: stop at every gate, the default, or continuous. The choice holds for that run only and is never a config key.
+Every run stops at every gate, unless the person asks for a continuous one. The choice holds for that run only and is never a config key.
 
-- **Who asks.** `breakdown`, `implement`, `deliver` and the coordinator in `implement-multiple`, before their first gate, when no mode is recorded for the top item of the work: the parent of the item, or the item itself when it has no parent. `design-doc`, `init`, `setup`, and `reconcile` called on its own never ask, and their gates stop.
-- **The question.** **Execution mode for <top item>: stop at every gate or continuous?** Ask with the structured question tool. **Stop at every gate** comes first and is recommended: every gate waits for an answer. **Continuous**: the confirmation gates take the recommended option and the PR lists them, while the decision and team gates still stop. Without that tool, end the turn with the question.
-- **Where it lives.** `<workspace>/mode`, in three lines: `mode: stop` or `mode: continuous`, then `item: <top item id>`, then `date: <YYYY-MM-DD>`. A file for another top item, or written on an earlier day, does not count: ask again and overwrite it.
-- **When it ends.** The run ends when the person stops at a gate, when a skill stops and sends the request elsewhere, or when the continuity gate of `deliver` finds no ready item. In a multi-slice run only the coordinator deletes the shared mode. Delete `<workspace>/mode` then, so a forgotten continuous mode never reaches the next run.
-- **Reusing it.** When a skill reuses a recorded mode, it prints one line: `Execution mode: <stop at every gate | continuous>, chosen <date> for <top item>.`
+- **No question.** No skill asks for the mode. A run is continuous only when the person plainly says so, in any words, when starting it or later. Doubt means stop. An agent never chooses it.
+- **What continuous does.** The confirmation gates take the recommended option and the PR lists them, while the decision and team gates still stop. `design-doc`, `init`, `setup`, and `reconcile` called on its own always stop.
+- **Where it lives.** Only a continuous run is recorded, in `<workspace>/mode`, in three lines: `mode: continuous`, then `item: <top item id>`, then `date: <YYYY-MM-DD>`. The top item is the parent of the item, or the item itself when it has no parent. A file for another top item, or written on an earlier day, does not count: the run stops at every gate.
+- **When it ends.** A continuous run ends when the person stops at a gate or asks to stop at every gate again, when a skill stops and sends the request elsewhere, or when the continuity gate of `deliver` finds no ready item. Delete `<workspace>/mode` then. In a multi-slice run only the coordinator deletes it.
+- **Saying it.** `breakdown`, `implement`, `deliver` and the coordinator of `implement-multiple` print one line before their first gate, once per conversation: `Execution mode: <stop at every gate | continuous> for <top item>. Say "continuous" or "stop at every gate" to change it.`
 
 Every gate declares its mode next to its class. The mode says what a continuous run does at that gate.
 

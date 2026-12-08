@@ -217,7 +217,7 @@ An inflated block dilutes the reviewer's attention. Leave out what this plan doe
 
 ### Test scenarios in each task
 
-Every task carries `### Expected test scenarios` before its steps, as Given/When/Then. The human writes them, or this stage writes them, reviewed at the plan gate by the person or, in a continuous run, by the choice made at the start. The agent derives the tests from the scenarios, and only then implements. A task without scenarios cannot execute and goes back to the plan gate.
+Every task carries `### Expected test scenarios` before its steps, as Given/When/Then. The human writes them, or this stage writes them, reviewed at the plan gate by the person or, in a continuous run, by the coordinator. The agent derives the tests from the scenarios, and only then implements. A task without scenarios cannot execute and goes back to the plan gate.
 
 The invariants role feeds the scenarios. Each task also keeps its **Files** block (paths with lines, and the test file), its **Interfaces** block (what it consumes and produces), and steps of 2 to 5 minutes in the cycle: write the test, see it fail, implement, see it pass, commit.
 
@@ -252,7 +252,7 @@ Read the six fields from the human-execution block of that `D-n` in the holder's
 
 ## Stage 4 — EXECUTION
 
-Execution starts only after the plan is approved at the gate below, by the person or, in a continuous run, by the choice made at the start.
+Execution starts only after the plan is approved at the gate below, by the person or, in a continuous run, by the coordinator.
 
 ### Inline or subagents
 

@@ -33,7 +33,7 @@ Configuration belongs to `setup`. Init hands over answers and never writes `.ras
 4. Never write a golden path. Golden paths are born from code: each component type of the skeleton writes its own through `implement`, like every first instance.
 5. Write nothing before the gate. That includes the ADRs. `git init` runs only after the gate, and only when the directory has no repository of its own, or when the person chose a new repository inside another one.
 6. Never commit and never push.
-7. init asks no execution mode. Its gate is a decision and always stops. `breakdown` asks the mode, for the first item.
+7. init asks no execution mode. Its gate is a decision and always stops.
 
 ## Step 0 — Where init starts
 
@@ -179,7 +179,7 @@ When `git ls-tree --name-only <project.base_branch> -- .rastro/config.yml` print
 
 When breakdown already ran on the skeleton intent, that is, an item for it exists, stop and follow the next row of the state table instead of invoking breakdown: "No source code yet" stays true until the first PR of the skeleton merges.
 
-When the base branch already has the file and no item for the skeleton exists, invoke `${CLAUDE_PLUGIN_ROOT}/skills/breakdown/SKILL.md` with the intent. `breakdown` asks the execution mode.
+When the base branch already has the file and no item for the skeleton exists, invoke `${CLAUDE_PLUGIN_ROOT}/skills/breakdown/SKILL.md` with the intent.
 
 ## What this skill does NOT do
 
@@ -192,4 +192,3 @@ When the base branch already has the file and no item for the skeleton exists, i
 | Write code | `implement` |
 | Commit or push | the human |
 | Install rastro in a repository with source code | `setup` |
-| Ask the execution mode | `breakdown`, `implement`, `deliver` |

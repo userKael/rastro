@@ -649,6 +649,7 @@ test_run_verify_unit() {
   init_commit "$repo"
   run_cmd in_repo "$repo" "$HOOKS/run-verify"
   assert_status 0 "verify.unit true: status"
+  assert_not_contains "$ERR" "verify.integration" "no integration command: no skip line"
   write_config "$repo" $'verify:\n  unit: "false"'
   run_cmd in_repo "$repo" "$HOOKS/run-verify"
   assert_failed "verify.unit false: non-zero"
@@ -709,11 +710,13 @@ test_run_verify_integration_when() {
   run_cmd in_repo "$repo" "$HOOKS/run-verify" main
   assert_status 0 "unrelated change: status"
   assert_eq "no" "$([ -f "$log" ] && echo yes || echo no)" "unrelated change: integration skipped"
+  assert_contains "$ERR" "skipped verify.integration: no changed path matches verify.integration_when" "unrelated change: says it skipped"
   stage "$repo" "my dir/q.sql"
   commit "$repo" "add query"
   run_cmd in_repo "$repo" "$HOOKS/run-verify" main
   assert_status 0 "matching change: status"
   assert_eq "integration" "$(cat "$log")" "matching change with a space in the path: integration ran"
+  assert_not_contains "$ERR" "skipped verify.integration" "matching change: no skip line"
   rm -f "$log"
   git -C "$repo" checkout -q main
   git -C "$repo" checkout -q -b feat/W-002-y
@@ -730,6 +733,23 @@ test_run_verify_integration_when() {
   run_cmd in_repo "$repo" "$HOOKS/run-verify" main
   assert_eq "integration" "$(cat "$log")" "staged but uncommitted matching file triggers integration"
 }
+test_run_verify_integration_when_folder() {
+  local repo log
+  repo=$(new_repo)
+  init_commit "$repo"
+  log="$repo/order.log"
+  write_config "$repo" $'verify:\n  unit: "true"\n  integration: "echo integration >> order.log"\n  integration_when: [migrations/]'
+  git -C "$repo" checkout -q -b feat/W-001-x
+  stage "$repo" migrations.md
+  commit "$repo" "docs only"
+  run_cmd in_repo "$repo" "$HOOKS/run-verify" main
+  assert_eq "no" "$([ -f "$log" ] && echo yes || echo no)" "a file that only shares the prefix: integration skipped"
+  stage "$repo" migrations/versions/001.sql
+  commit "$repo" "add migration"
+  run_cmd in_repo "$repo" "$HOOKS/run-verify" main
+  assert_status 0 "folder pattern: status"
+  assert_eq "integration" "$(cat "$log" 2>/dev/null)" "folder pattern with a trailing slash: integration ran"
+}
 test_run_verify_integration_without_globs_or_base() {
   local repo log
   repo=$(new_repo)
@@ -741,6 +761,7 @@ test_run_verify_integration_without_globs_or_base() {
   commit "$repo" "add sql"
   run_cmd in_repo "$repo" "$HOOKS/run-verify" main
   assert_eq "no" "$([ -f "$log" ] && echo yes || echo no)" "empty integration_when never triggers"
+  assert_contains "$ERR" "skipped verify.integration: verify.integration_when is empty" "empty integration_when: says it skipped"
   write_config "$repo" $'verify:\n  unit: "true"\n  integration: "echo integration >> order.log"\n  integration_when: [db/**]'
   run_cmd in_repo "$repo" "$HOOKS/run-verify" no-such-ref
   assert_status 0 "unknown base ref: status"
@@ -793,6 +814,6 @@ test_run_verify_requires() {
 }
 
 test_run_verify_unit; test_run_verify_requires; test_run_verify_order_and_stop; test_run_verify_runs_at_repo_root
-test_run_verify_no_commands; test_run_verify_integration_when
+test_run_verify_no_commands; test_run_verify_integration_when; test_run_verify_integration_when_folder
 test_run_verify_integration_without_globs_or_base
 finish

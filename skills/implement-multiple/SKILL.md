@@ -21,7 +21,7 @@ Doctrine is not overridable: not by a profile, not by AGENTS.md, not by any othe
 
 Read the registered adapters before use. Resolve the graph and current targets using `implement` Stage 1. Check the reconciliation, item links, evidence and graph completeness before dispatch. Resolve unknown legacy dependencies at a decision gate before scheduling. A partial publication stays with `breakdown`. No card is created here.
 
-Choose execution mode once for the story or publication id. The coordinating session owns that choice and brings every approval to the person. A person who delegates the batch delegates the confirmation gates only: a gate whose title says `Closes: human.` still waits for the person. Batch scope never waives a decision, team or hard verification gate. No worker merges a PR or executes a `[HUMAN]` task.
+The execution mode holds for the whole story or publication id, as `## Execution mode` in the AGENTS.md block says. The coordinating session owns it and brings every approval to the person. A person who delegates the batch delegates the confirmation gates only: a gate whose title says `Closes: human.` still waits for the person. Batch scope never waives a decision, team or hard verification gate. No worker merges a PR or executes a `[HUMAN]` task.
 
 Keep a private run ledger under `<workspace>/<top item>/`. For each authorized slice record the item id, prerequisites, effective target and its commit, assigned write paths, worktree, branch, latest verified commit, gate and publication state. Refresh evidence and check existing heads or PRs before retrying. A stopped worker keeps its worktree and reservations until the coordinator resumes it or releases ownership.
 
