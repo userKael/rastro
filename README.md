@@ -73,7 +73,7 @@ The title line also says who closes the gate. A gate whose answer changes the co
 
 Each `D-n` of a reconciliation is one-way, costly to reverse (a published contract, persisted data, a migration, a golden path), or two-way, cheap to reverse. Each one-way decision is a row of its own that only the person's answer closes. The two-way ones share one row.
 
-At the start of each run, `breakdown`, `implement` and `deliver` ask how their gates behave: stop at every gate, the default, or continuous. In a continuous run, a gate that only confirms what the agent prepared takes the recommended option, and the PR lists it among the agent's rulings. So do two-way `D-n`: the coordinator closes them as recommended, as their author. A gate whose answer changes the content, such as a one-way `D-n` or any change to a golden path, always stops, and so does publishing a design doc.
+Every run stops at every gate, the default, unless you ask for a continuous run in your own words; no skill asks. In a continuous run, a gate that only confirms what the agent prepared takes the recommended option, and the PR lists it among the agent's rulings. So do two-way `D-n`: the coordinator closes them as recommended, as their author. A gate whose answer changes the content, such as a one-way `D-n` or any change to a golden path, always stops, and so does publishing a design doc.
 
 Work files live in the workspace, `.agent/` by default. It is gitignored. What has to outlive the branch goes in the PR description: the divergences from the design doc, the closed decisions, the agent's rulings and the plan.
 
@@ -90,7 +90,7 @@ These rules are the doctrine. They have no configuration key.
 - Gates that stop by default, with the fixed anatomy above.
 - Who closes each gate, declared on its title, and the author of every recorded answer. An agent never closes a gate that says `Closes: human.`, not even by delegation.
 - One-way decisions are closed by the person, one by one; two-way decisions may be grouped.
-- The execution mode, chosen at the start of each run: stop at every gate, the default, or continuous. It is never a config key, and a continuous run passes only the gates that confirm; the gates that decide still stop.
+- The execution mode: stop at every gate, the default, or continuous when the person asks for it, run by run. It is never a config key, and a continuous run passes only the gates that confirm; the gates that decide still stop.
 - A written verdict before editing a test that fails: which artifact is wrong (test, code or design doc), why, with the `file:line` that defines the correct behavior, and which file will change. It is written in the item's `rulings.md`, and hooks deny an edit that changes or removes a line of an existing test until a verdict names the file. Adding a case needs no verdict.
 - Proof for every claim of state: the command and an excerpt of its output, or the `file:line`. A claim without proof is written `NOT VERIFIED`, with what would prove it.
 - A review of the whole branch against its target at the end of each item, besides the review of each task.

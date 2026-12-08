@@ -393,7 +393,7 @@ Then ask with the structured question tool, recommended option first, without re
 - **Adjust the slicing**: the human says what changes, and the gate runs again.
 - **Stop**: nothing is created. The run ends, and `<workspace>/mode` is deleted.
 
-Without a structured question tool, end the turn with the question. Create items only after an explicit choice of **Create**, at the gate or, in a continuous run, at the start. When the recommended option is not **Create**, the gate stops even in a continuous run: only the human can say what changes.
+Without a structured question tool, end the turn with the question. Create items only after an explicit choice of **Create**, at the gate or, in a continuous run, when the person asked for it. When the recommended option is not **Create**, the gate stops even in a continuous run: only the human can say what changes.
 
 ## Step 5 — CREATION
 
@@ -458,7 +458,7 @@ Report each card and its pending steps at handoff, including the item PR if appl
 
 ### 5.5 The run after creation
 
-Write the top item id, or the flat graph's publication id, on the `item:` line of `<workspace>/mode`, so that `implement` and `deliver` recognize the run. In a continuous run, append the lines of `<workspace>/breakdown-<slug>/rulings.md` to `<workspace>/<first id>/rulings.md`, where `<first id>` is the selected ready root, or the top item when it has no subtasks. For a flat graph, use `publication_id` as the run identity and keep a receipt mapping slice keys to tracker ids. The line of the continuity gate below goes there too. `implement` and `deliver` work in that folder, so the lines reach the first PR.
+In a continuous run, write the top item id, or the flat graph's publication id, on the `item:` line of `<workspace>/mode`, so that `implement` and `deliver` recognize the run, and append the lines of `<workspace>/breakdown-<slug>/rulings.md` to `<workspace>/<first id>/rulings.md`, where `<first id>` is the selected ready root, or the top item when it has no subtasks. For a flat graph, use `publication_id` as the run identity and keep a receipt mapping slice keys to tracker ids. The line of the continuity gate below goes there too. `implement` and `deliver` work in that folder, so the lines reach the first PR.
 
 ## Gate — continuity
 

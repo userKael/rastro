@@ -241,7 +241,9 @@ test_execution_mode_section() {
     _assert_fail "block has no ## Execution mode section"
     return
   fi
-  need "execution mode" '`design-doc`, `init`, `setup`, and `reconcile` called on its own never ask' "$body"
+  need "execution mode" '`design-doc`, `init`, `setup`, and `reconcile` called on its own always stop' "$body"
+  need "execution mode" 'No skill asks for the mode.' "$body"
+  need "execution mode" 'An agent never chooses it.' "$body"
   need "execution mode" 'never a config key' "$body"
   need "execution mode" '`<workspace>/mode`' "$body"
   need "execution mode" 'written on an earlier day, does not count' "$body"
@@ -256,9 +258,9 @@ test_execution_mode_section() {
   need "execution mode" 'A continuous run passes gates only.' "$body"
   need "execution mode" 'every change to a golden path stops for the person' "$body"
   need "execution mode" 'A one-way `D-n` with an agent executor always stops: no agent closes it.' "$body"
-  need "execution mode" 'Execution mode: <stop at every gate | continuous>, chosen <date> for <top item>.' "$body"
+  need "execution mode" 'Execution mode: <stop at every gate | continuous> for <top item>.' "$body"
   need "gate anatomy" 'declares its class and its mode' "$(section "Gate anatomy")"
-  need "flow section" 'in a continuous run, at the start' "$(section "Where you are in the flow")"
+  need "flow section" 'in a continuous run, when the person asked for it' "$(section "Where you are in the flow")"
   grep -qF 'the execution mode chosen per run' "$block" ||
     _assert_fail "doctrine line does not list the execution mode chosen per run"
 }
