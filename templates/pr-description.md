@@ -1,16 +1,16 @@
-> **Template.** Delete this note when filling in. Write the headings in `project.languages.human`. Every claim of state carries its proof, the command and an excerpt of its output or the `file:line`, or says `NOT VERIFIED`. Sections that do not apply are removed whole: `## Pending human execution` and `## Agent rulings` most often. Never cite a workspace path. `## Pending human execution` goes at the top when it blocks the merge.
+> **Template.** Delete this note when filling in. Write the headings in `project.languages.human`. Every claim of state carries its proof, the command and an excerpt of its output or the `file:line`, or says `NOT VERIFIED`. Sections that do not apply are removed whole: `## Pending human execution` and `## Agent rulings` most often. Never cite a workspace path. `## Reviewer summary` always comes first.
+
+## Reviewer summary
+
+- <outcome and scope>
+- <review focus or operational risk>
+- <verification result>; <merge blocker: the human step that must run first, or none>
 
 ## Pending human execution
 
 | Step | Environment | When | Blocks the merge |
 |---|---|---|---|
 | <step from the human-executed decision> | <environment> | <before or after the merge> | <yes or no> |
-
-## Reviewer summary
-
-- <outcome and scope>
-- <review focus or operational risk>
-- <verification result and any merge blocker>
 
 ## Dependency state
 

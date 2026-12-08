@@ -194,6 +194,7 @@ test_pr_description() {
     '## Agent rulings' '## Pending human execution' '<details>' '## Golden paths created or evolved' \
     'or says `NOT VERIFIED`' '| Real verification, Task <n> |' '| Whole-branch review |' \
     '| Decision | What was decided | Decided by | New in this PR |' '| Task | Finding | Ruling | Destination | By |'
+  assert_eq '## Reviewer summary' "$(grep -m1 '^## ' "$tpl/pr-description.md")" "the reviewer summary is the first section"
 }
 
 test_calibration() {
