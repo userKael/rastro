@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+Fewer questions that return their default, and a verify trigger that no longer fails in silence.
+
+- Behavior change: a glob that ends in `/` in `verify.integration_when` and `verify.source_globs` covers everything under the folder, as it already did in `conventions.forbidden_paths`. Before, such a pattern matched nothing and `verify.integration` was skipped without a word. A project that uses one will run its integration command more often, and the lint hooks on more files.
+- Behavior change: no skill asks for the execution mode. A run stops at every gate unless the person asks for a continuous run, in any words. Only a continuous run is recorded in `<workspace>/mode`, and one line says the mode and how to change it. The gates themselves, their modes and who closes them do not change.
+- Every PR description opens with the reviewer summary. A human step that blocks the merge is named there, and its table comes next.
+- Installed projects get the new `hooks/lib/paths.sh` and AGENTS.md block when `setup` runs again.
+
 ## 0.3.0
 
 Every claim now carries proof, the verify commands declare what they need from the machine, every gate names who closes it and every answer its author, existing tests and golden paths are held by hooks, a too-big story is cut along a SPIDR axis, and work can be split into dependency-aware slices run in parallel. 0.2.0 was published twice with different content; from this release on, a test keeps this changelog and the plugin version in step.
