@@ -730,6 +730,23 @@ test_run_verify_integration_when() {
   run_cmd in_repo "$repo" "$HOOKS/run-verify" main
   assert_eq "integration" "$(cat "$log")" "staged but uncommitted matching file triggers integration"
 }
+test_run_verify_integration_when_folder() {
+  local repo log
+  repo=$(new_repo)
+  init_commit "$repo"
+  log="$repo/order.log"
+  write_config "$repo" $'verify:\n  unit: "true"\n  integration: "echo integration >> order.log"\n  integration_when: [migrations/]'
+  git -C "$repo" checkout -q -b feat/W-001-x
+  stage "$repo" migrations.md
+  commit "$repo" "docs only"
+  run_cmd in_repo "$repo" "$HOOKS/run-verify" main
+  assert_eq "no" "$([ -f "$log" ] && echo yes || echo no)" "a file that only shares the prefix: integration skipped"
+  stage "$repo" migrations/versions/001.sql
+  commit "$repo" "add migration"
+  run_cmd in_repo "$repo" "$HOOKS/run-verify" main
+  assert_status 0 "folder pattern: status"
+  assert_eq "integration" "$(cat "$log" 2>/dev/null)" "folder pattern with a trailing slash: integration ran"
+}
 test_run_verify_integration_without_globs_or_base() {
   local repo log
   repo=$(new_repo)
@@ -793,6 +810,6 @@ test_run_verify_requires() {
 }
 
 test_run_verify_unit; test_run_verify_requires; test_run_verify_order_and_stop; test_run_verify_runs_at_repo_root
-test_run_verify_no_commands; test_run_verify_integration_when
+test_run_verify_no_commands; test_run_verify_integration_when; test_run_verify_integration_when_folder
 test_run_verify_integration_without_globs_or_base
 finish

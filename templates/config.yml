@@ -62,7 +62,7 @@ verify:
   unit:
   # Integration test command; runs when a changed path matches integration_when.
   integration:
-  # Path globs that trigger the integration command; empty never triggers it.
+  # Path globs that trigger the integration command; a folder ends in / and covers everything under it. Empty never triggers it.
   integration_when: []
   # Per-file lint command run by the Claude hooks; {file} is replaced by the file path.
   lint_file:

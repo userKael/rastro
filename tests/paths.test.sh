@@ -72,6 +72,14 @@ lib/a.ts|src/**/*.ts|1
 a.ts|**/*.ts|0
 lib/my dir/x.ts|lib/my dir/*.ts|0
 src/a.js|src/**/*.ts|1
+migrations/001.sql|migrations/|0
+migrations/versions/001.py|migrations/|0
+src/modules/orders/repositories/tests/test_a.py|src/modules/*/repositories/|0
+src/db/a.sql|src/**/db/|0
+migrations|migrations/|1
+migrations.md|migrations/|1
+old/migrations/001.sql|migrations/|1
+migrations/001.sql|migrations|1
 EOF
 }
 test_forbidden_patterns() {

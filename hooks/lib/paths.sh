@@ -65,8 +65,12 @@ rastro_relative_to_root() {
   printf '%s' "$rel"
 }
 
+# rastro_glob_match PATH GLOB: status 0 when PATH matches. A glob that ends in
+# a slash names a folder and matches everything under it, as in
+# conventions.forbidden_paths.
 rastro_glob_match() {
   local glob=${2//'**/'/*}
+  case $glob in */) glob=$glob* ;; esac
   [[ $1 == $glob ]]
 }
 
