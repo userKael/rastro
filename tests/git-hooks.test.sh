@@ -649,6 +649,7 @@ test_run_verify_unit() {
   init_commit "$repo"
   run_cmd in_repo "$repo" "$HOOKS/run-verify"
   assert_status 0 "verify.unit true: status"
+  assert_not_contains "$ERR" "verify.integration" "no integration command: no skip line"
   write_config "$repo" $'verify:\n  unit: "false"'
   run_cmd in_repo "$repo" "$HOOKS/run-verify"
   assert_failed "verify.unit false: non-zero"
@@ -709,11 +710,13 @@ test_run_verify_integration_when() {
   run_cmd in_repo "$repo" "$HOOKS/run-verify" main
   assert_status 0 "unrelated change: status"
   assert_eq "no" "$([ -f "$log" ] && echo yes || echo no)" "unrelated change: integration skipped"
+  assert_contains "$ERR" "skipped verify.integration: no changed path matches verify.integration_when" "unrelated change: says it skipped"
   stage "$repo" "my dir/q.sql"
   commit "$repo" "add query"
   run_cmd in_repo "$repo" "$HOOKS/run-verify" main
   assert_status 0 "matching change: status"
   assert_eq "integration" "$(cat "$log")" "matching change with a space in the path: integration ran"
+  assert_not_contains "$ERR" "skipped verify.integration" "matching change: no skip line"
   rm -f "$log"
   git -C "$repo" checkout -q main
   git -C "$repo" checkout -q -b feat/W-002-y
@@ -758,6 +761,7 @@ test_run_verify_integration_without_globs_or_base() {
   commit "$repo" "add sql"
   run_cmd in_repo "$repo" "$HOOKS/run-verify" main
   assert_eq "no" "$([ -f "$log" ] && echo yes || echo no)" "empty integration_when never triggers"
+  assert_contains "$ERR" "skipped verify.integration: verify.integration_when is empty" "empty integration_when: says it skipped"
   write_config "$repo" $'verify:\n  unit: "true"\n  integration: "echo integration >> order.log"\n  integration_when: [db/**]'
   run_cmd in_repo "$repo" "$HOOKS/run-verify" no-such-ref
   assert_status 0 "unknown base ref: status"

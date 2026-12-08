@@ -5,9 +5,10 @@
 Fewer questions that return their default, and a verify trigger that no longer fails in silence.
 
 - Behavior change: a glob that ends in `/` in `verify.integration_when` and `verify.source_globs` covers everything under the folder, as it already did in `conventions.forbidden_paths`. Before, such a pattern matched nothing and `verify.integration` was skipped without a word. A project that uses one will run its integration command more often, and the lint hooks on more files.
+- `run-verify` prints one line when it skips `verify.integration`, with the reason: no changed path matches, or `verify.integration_when` is empty.
 - Behavior change: no skill asks for the execution mode. A run stops at every gate unless the person asks for a continuous run, in any words. Only a continuous run is recorded in `<workspace>/mode`, and one line says the mode and how to change it. The gates themselves, their modes and who closes them do not change.
 - Every PR description opens with the reviewer summary. A human step that blocks the merge is named there, and its table comes next.
-- Installed projects get the new `hooks/lib/paths.sh` and AGENTS.md block when `setup` runs again.
+- Installed projects get the new `hooks/lib/paths.sh`, `run-verify` and AGENTS.md block when `setup` runs again.
 
 ## 0.3.0
 
