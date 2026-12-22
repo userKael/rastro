@@ -78,6 +78,25 @@ test_reconciliation() {
   forbid_all reconciliation.md '<sha>..HEAD'
 }
 
+# Each D-n opens with what a person needs, in this order, before any option,
+# artifact or evidence. Counts the three kinds, the fact inside its fence.
+test_reconciliation_decisions_open_for_people() {
+  local verdict
+  require_file reconciliation.md || return 0
+  verdict=$(sed 's/^> \{0,1\}//' "$tpl/reconciliation.md" | awk '
+    function close_item() { if (id != "" && step != 4) print id " stops at field " step }
+    /^\*\*D-[0-9n]+ — / { close_item(); id = $1; step = 0; next }
+    id == "" || step == 4 || /^$/ { next }
+    step == 0 && /^In short: ./ { step = 1; next }
+    step == 1 && /^Why it matters: ./ { step = 2; next }
+    step == 2 && /^Kind: (decision|fact|action)$/ { step = 3; kinds = kinds " " $2; next }
+    step == 3 && /^Way: (one-way — .+|two-way)$/ { step = 4; next }
+    { print id " has another line before its fields: " $0; id = "" }
+    END { close_item(); print "kinds:" kinds }
+  ')
+  assert_eq "kinds: decision action fact" "$verdict" "templates/reconciliation.md: each D-n opens with In short, Why it matters, Kind and Way"
+}
+
 test_reconciliation_has_five_sections() {
   local count
   require_file reconciliation.md || return 0
@@ -309,6 +328,7 @@ test_layout_guide
 test_golden_path
 test_markers_file
 test_reconciliation
+test_reconciliation_decisions_open_for_people
 test_reconciliation_has_five_sections
 test_reconciliation_not_sized_has_evidence
 test_work_item

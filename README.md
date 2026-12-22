@@ -63,15 +63,15 @@ No skill drives the flow. The position follows from the artifacts: read the trac
 | A branch with verified commits, no PR | `deliver` |
 | A PR is open | review |
 
-Every skill stops at a gate before the step that is hard to undo, and a gate stops by default: no skill moves to the next stage without an explicit choice. A gate has three parts.
+Every skill stops at a gate before the step that is hard to undo, and a gate stops by default: no skill moves to the next stage without an explicit choice. A gate asks for something only a person can give. What the agent can find out alone is a check, and it asks nothing unless the answer turns out to depend on you. A gate has three parts.
 
 1. A title that is the question: `Gate — PR #12 open: stop or continue to W-14?`.
 2. A two-column state table.
-3. The decision. A fork between two to four paths goes through the structured question tool when the agent has one. A list of `D-n` or `DT-nn` items that each need an answer goes in a table, one item per row. Where there is no question tool, the gate ends the turn with the question. A subagent never asks the human.
+3. The decision. A fork between two to four paths goes through the structured question tool when the agent has one. A list of `D-n` or `DT-nn` items that each need an answer goes in a table, one item per row, except at the reconciliation gate. Where there is no question tool, the gate ends the turn with the question. A subagent never asks the human.
 
-The title line also says who closes the gate. A gate whose answer changes the content, or belongs to the team, says `Closes: human.`: only the person answers it, and delegating the run does not change that. A gate that confirms what the agent prepared says `Closes: human or coordinator.`. A subagent or a worker never closes a gate. Every recorded answer names its author, `By: human, <name>.` or `By: agent, <role>, <model>.`, and the PR shows who took each decision.
+In the skill, the title line also says who closes the gate. You see the question; that part is for the agents. A gate whose answer changes the content, or belongs to the team, says `Closes: human.`: only the person answers it, and delegating the run does not change that. A gate that confirms what the agent prepared says `Closes: human or coordinator.`. A subagent or a worker never closes a gate. Every recorded answer names its author, `By: human, <name>.` or `By: agent, <role>, <model>.`, and the PR shows who took each decision.
 
-Each `D-n` of a reconciliation is one-way, costly to reverse (a published contract, persisted data, a migration, a golden path), or two-way, cheap to reverse. Each one-way decision is a row of its own that only the person's answer closes. The two-way ones share one row.
+Each `D-n` of a reconciliation is one-way, costly to reverse (a published contract, persisted data, a migration, a golden path), or two-way, cheap to reverse. The reconciliation gate groups them by what you do, in plain words: decide what is hard to undo, confirm a fact only you know, let the easy ones go together, and take the actions the agent cannot run. A bare "ok" closes only the easy ones, and each of the others gets its own answer. The last line says where the technical detail is and which `D-n` each item is.
 
 Every run stops at every gate, the default, unless you ask for a continuous run in your own words; no skill asks. In a continuous run, a gate that only confirms what the agent prepared takes the recommended option, and the PR lists it among the agent's rulings. So do two-way `D-n`: the coordinator closes them as recommended, as their author. A gate whose answer changes the content, such as a one-way `D-n` or any change to a golden path, always stops, and so does publishing a design doc.
 

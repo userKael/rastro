@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Behavior change: the reconciliation gate is written for the person who decides. It groups the items by what the person does (decide, confirm a fact, let the easy ones go together, act), shows the alternatives and what going back costs, and leaves the technical names to one last line, `To go deeper`. The number of an item is the number of its `D-n`.
+- Behavior change: a bare "ok" to that gate closes only the two-way decisions. What is still open is shown once more, and each item gets its own answer. The agent then says in one line what it recorded.
+- Each `D-n` of a reconciliation opens with `In short:` and `Why it matters:`, and declares its `Kind:`: `decision`, `fact` or `action`. A fact closes with the information, never with an approval, and stops a continuous run. A reconciliation written before these fields stays valid.
+- The class, mode and closer of a gate are for the agents and are no longer printed to the person.
+- An identifier never stands alone: its first mention carries its meaning.
+- Installed projects get the new AGENTS.md block when `setup` runs again.
+
 ## 0.4.0
 
 Fewer questions that return their default, and a verify trigger that no longer fails in silence.

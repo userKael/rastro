@@ -180,7 +180,7 @@ The design doc was written before the code existed, and the code is what runs. T
 - identifier: `<id>`
 - directory: `<workspace>/<id>/`, where `reconcile` writes `reconciliation.md`
 
-The gate belongs to `reconcile`. Never write the plan before every `D-n` carries `Decided (<YYYY-MM-DD>):`. "Approved as is" closes only the two-way decisions whose executor is the agent. Each one-way `D-n` needs its own answer from the person, and no agent closes it, whatever the person delegated. A decision with a human executor stays open until the human says whether, when and where it runs.
+The gate belongs to `reconcile`. Never write the plan before every `D-n` carries `Decided (<YYYY-MM-DD>):`. "Approved as is" closes only the two-way decisions whose executor is the agent. Each one-way `D-n` needs its own answer from the person, and no agent closes it, whatever the person delegated. A `D-n` that asks for a fact closes with the information. A decision with a human executor stays open until the human says whether, when and where it runs.
 
 When reconciliation is newly produced or materially changes, write `## Reconciliation` where this stage looked for it, on the parent or on the item itself, with `write_section`: tables only, in the form `${CLAUDE_PLUGIN_ROOT}/templates/work-item.md` gives, plus the human-execution block of each `D-n` with a human executor, never a workspace path.
 
