@@ -38,7 +38,11 @@ checked by running the command, never by reading
 goes back to `implement`, to its golden-path gate
 named by its id: ✅, or ⚠ with the `file:line`
 the golden-path rows form the table on their own
-is this the right context?** Class: fork. Mode: confirmation.
+Gate — context of
+field raises>?** Class: fork. Mode: decision. Closes: human.
+**Context check.** Compare the fields with each other.
+When every required field was read and they agree, go on without asking, and print one line
+Raise the gate below only when the answer is the person's to give
 or update its description?** Class: fork. Mode: confirmation.
 continue to <next id>?** Class: fork. Mode: confirmation.
 the top item is the parent, or the item itself when it has no parent
