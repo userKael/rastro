@@ -141,3 +141,10 @@ A change to an approved signature is a discovered constraint
 **Skeleton first**
 Adding a case to an existing test file is free
 never write a verdict for a test that is not red to get an edit through
+What the run must show depends on what the task changes.
+It ran over data written before the change
+The same run fails on the code before the fix and passes after it.
+It handled a real sample from the other side
+The real piece ran it, and the effect was read where it lands.
+A command that passed without showing what its row asks is `NOT VERIFIED` for that row
+For a `bug`, run the real verification now, before the fix
