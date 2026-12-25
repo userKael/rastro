@@ -20,6 +20,8 @@ Identifiers are not translated either: `D-n`, `DT-nn`, rule IDs, domain names.
 | `Closes: human.`, `Closes: human or coordinator.` | the title line of every gate → the agent that answers it, the skills test |
 | `By:` | every recorded answer, after the answer → `deliver`, `pre-commit` |
 | `Way:` | `reconcile`, on each `D-n` → its gate, `implement`, `breakdown` |
+| `Kind:` | `reconcile`, on each `D-n`, `decision`, `fact` or `action` → the groups of its gate |
+| `In short:`, `Why it matters:` | `reconcile`, on each `D-n` → its gate |
 | `VERDICT`, `I will edit:` | the agent, in `rulings.md`, before editing a test → the protected-test hooks, `deliver` |
 | `- Golden path` | the golden-path review gate of `implement`, in `rulings.md` → `pre-commit`, `deliver` |
 | `origin: init, conversation with` | `init`, in the walking skeleton intent → `breakdown`, `reconcile` |

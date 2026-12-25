@@ -180,7 +180,7 @@ check_gate_modes() {
     esac
     case $text in
       *'Mode: '*'. Closes: human.'* | *'Mode: '*'. Closes: human or coordinator.'*) ;;
-      *'Mode: decision. Closes: human for one-way rows, human or coordinator for two-way rows.'*) ;;
+      *'Mode: decision. Closes: human for one-way decisions, facts and actions, human or coordinator for two-way decisions.'*) ;;
       *)
         _assert_fail "skills/$skill/SKILL.md:$lineno: gate does not declare who closes it after its mode" "gate: $text"
         continue
@@ -259,7 +259,36 @@ test_gate_state_rows() {
   done
 }
 
+# The reconciliation gate is read by a person. Its printed template groups the
+# items by what the person does, and keeps identifiers and gate metadata out of
+# every line but the last one.
+test_reconcile_gate_is_for_people() {
+  local file="$root/skills/reconcile/SKILL.md" shown group hits
+  grep -qs '^\*\*Gate — reconciliation of ' "$file" || return 0
+  shown=$(awk '
+    /^\*\*Gate — reconciliation of / { armed = 1; next }
+    armed && /^```markdown$/ { inside = 1; next }
+    inside && /^```$/ { exit }
+    inside { print }
+  ' "$file")
+  if [ -z "$shown" ]; then
+    _assert_fail "skills/reconcile/SKILL.md: the reconciliation gate has no printed template"
+    return
+  fi
+  for group in '**For you to decide**' '**For you to confirm**' '**Easy to change later.' '**For you to do,' \
+    '- **I recommend:**' '- **Alternatives:**' '- **Going back:**' '- **Not verified:**' '**To go deeper:**'; do
+    printf '%s\n' "$shown" | grep -qF -e "$group" ||
+      _assert_fail "skills/reconcile/SKILL.md: the printed gate lacks a part" "part: $group"
+  done
+  hits=$(printf '%s\n' "$shown" | grep -vF '**To go deeper:**' | grep -nE 'D-[0-9n]|DT-|Class:|Mode:|Closes:|Way:|Kind:|one-way|two-way|Executor')
+  [ -z "$hits" ] ||
+    _assert_fail "skills/reconcile/SKILL.md: the printed gate shows an identifier or metadata before its last line" "$hits"
+  printf '%s\n' "$shown" | tail -n 1 | grep -qF '**To go deeper:**' ||
+    _assert_fail "skills/reconcile/SKILL.md: the printed gate does not end with the To go deeper line"
+}
+
 test_skills
 test_tool_names
 test_gate_state_rows
+test_reconcile_gate_is_for_people
 finish

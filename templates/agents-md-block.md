@@ -97,24 +97,25 @@ Precedence settles what the code is. When code contradicts a `current` golden pa
 
 ## Gate anatomy
 
-A gate asks the human for a decision. It prints three parts, in this order.
+A gate asks the human for something only a person can give: a choice, a fact, a permission or an action. What the agent can find out alone is a check: it runs without a question, and opens a gate only when its answer depends on the person. A gate prints three parts, in this order.
 
 1. **Title.** The title is the question, in one line: `Gate — PR #12 open: stop or continue to W-14?`. A title that names the stage and hides the decision is wrong: `GATE 3 — continuity`.
-2. **State.** A two-column table with at most 6 rows and at most 80 characters per cell. What does not fit becomes a note below the table, prefixed `⚠` only when it blocks the merge.
+2. **State.** A two-column table with at most 6 rows and at most 80 characters per cell. What does not fit becomes a note below the table, prefixed `⚠` only when it blocks the merge. The reconciliation gate opens with two or three sentences instead of a table.
 3. **Decision.** The class of the gate sets the channel.
 
 | Class | When | Channel |
 |---|---|---|
 | Fork | 2 to 4 mutually exclusive paths | The structured question tool, recommended option first. The text above the question does not repeat the options |
-| Deliberation | N items that each need an answer (`D-n`, `DT-nn`) | A table, one item per row, plus a quick-exit row. No widget |
+| Deliberation | N items that each need an answer (`D-n`, `DT-nn`) | A table, one item per row, plus a quick-exit row. No widget. The reconciliation gate groups its items by what the person does, as `reconcile` lays out |
 
-Three prohibitions:
+Four prohibitions:
 
 - **Never align by whitespace.** No padding with spaces, no `  ·  ` separators, no monospace key-value lists. Outside a code block they collapse into one line. Structure is bold, table and list.
 - **Never exceed the cell budget, and never nest an explanatory parenthesis in a cell.** A generous slot gets filled with prose. The budget applies to prose: a value that must stay verbatim, such as a PR title, a `file:line` or a URL, is exempt, because truncating an identifier is worse than overflowing the cell.
 - **Never print the same question twice.** A menu in the text plus a question widget is one decision in two formats.
+- **Never let an identifier stand alone.** The first mention of a `D-n`, a `DT-nn` or a rule ID carries its meaning: `visibility has its own field (D-2)`.
 
-Every gate declares its class and its mode on its title line, then who closes it, as in `Class: fork. Mode: confirmation. Closes: human or coordinator.`, and `## Execution mode` defines the modes. The skill that prints the gate is its authority.
+Every gate declares its class and its mode on its title line, then who closes it, as in `Class: fork. Mode: confirmation. Closes: human or coordinator.`, and `## Execution mode` defines the modes. That declaration is for agents: a worker returns it to its coordinator, and the person sees the question without it. The skill that prints the gate is its authority.
 
 Who closes a gate follows from its mode. A `decision` or `team` gate says `Closes: human.`: only the person answers it. A `confirmation` gate says `Closes: human or coordinator.`: the person answers it, or, in a continuous run, the coordinator takes its recommended option. The coordinator is the session that runs the work for the person: the main session of a single run, or the coordinating session of `implement-multiple`. A subagent or a worker never closes a gate. Delegation does not move a `human` gate: when the person says "decide for me", the agent recommends and the gate still waits for the person's answer. "As recommended", said by the person, is the person's answer.
 
@@ -142,7 +143,7 @@ Every gate declares its mode next to its class. The mode says what a continuous 
 
 At a confirmation gate, a continuous run still prints the title and the state, then one line, `Continuous run: took <option>.`, and appends `- Continuous run, <skill>: <gate title> Took: <option>. By: agent, coordinator, <model>.` to `rulings.md` in the workspace folder of the item. `deliver` turns those lines into rows of `## Agent rulings`. A confirmation whose recommended option needs the person's input, such as adjusting the slicing, stops.
 
-A decision gate with no open item counts as a confirmation: a reconciliation with no `D-n`. A reconciliation whose open `D-n` are all two-way, with an agent executor, counts as one too: the coordinator closes them as recommended, each `Decided` line names it as the author, and the PR lists them. A one-way `D-n` with an agent executor always stops: no agent closes it. The exception never applies to the golden-path review gate: every change to a golden path stops for the person, a new golden path, an extension, a move to an automated check and a maintenance edit alike, and `pre-commit` refuses the golden-path file until `rulings.md` records the person's answer. A `D-n` with a human executor does not stop a continuous run: its `[HUMAN]` task stays open, the run goes on unless that task blocks a later one, and the step appears under `Pending human execution` in the PR.
+A decision gate with no open item counts as a confirmation: a reconciliation with no `D-n`. A reconciliation whose open `D-n` are all two-way decisions, with an agent executor, counts as one too: the coordinator closes them as recommended, each `Decided` line names it as the author, and the PR lists them. A one-way `D-n` with an agent executor always stops: no agent closes it. So does a `D-n` that asks for a fact, whatever its way. The exception never applies to the golden-path review gate: every change to a golden path stops for the person, a new golden path, an extension, a move to an automated check and a maintenance edit alike, and `pre-commit` refuses the golden-path file until `rulings.md` records the person's answer. A `D-n` with a human executor does not stop a continuous run: its `[HUMAN]` task stays open, the run goes on unless that task blocks a later one, and the step appears under `Pending human execution` in the PR.
 
 A continuous run passes gates only. A question that gathers input, such as the interview of `breakdown` or the repositories that consume a contract, still waits for the answer.
 

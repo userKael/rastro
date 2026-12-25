@@ -36,7 +36,7 @@ Doctrine is not overridable: not by a profile, not by AGENTS.md, not by any othe
 1. Never invent an intent section that does not exist. An absence is a finding under `Not sized`, never "not applicable".
 2. Never edit the intent file. It is a frozen copy with provenance. Every divergence goes to `reconciliation.md`.
 3. Every row of the first three tables carries a `file:line` anchor. A claim without evidence does not enter a table: it becomes a `D-n` question.
-4. Never skip the human gate, except as the Step 5 rule below says for a continuous run whose reconciliation has no open `D-n`, or only two-way ones with an agent executor. A one-way `D-n` is closed by the person, always. The reconciliation exists for the human to decide. Moving on without an explicit answer to each `D-n` invalidates everything after it.
+4. Never skip the human gate, except as the Step 5 rule below says for a continuous run whose reconciliation has no open `D-n`, or only two-way decisions with an agent executor. A one-way `D-n` is closed by the person, always. The reconciliation exists for the human to decide. Moving on without an explicit answer to each `D-n` invalidates everything after it.
 5. Never execute a write against a database, a credential, a deployment or shared infrastructure. Draft it as a `D-n` with a human executor.
 6. Cite a rule by its ID, never by its position in the list.
 
@@ -148,9 +148,19 @@ The code wins. This skill finds the divergence, `breakdown` turns it into a subt
 Write `<directory>/reconciliation.md` following `${CLAUDE_PLUGIN_ROOT}/templates/reconciliation.md`:
 
 - the header, with the intent (path, type, capture date, origin), the reconciliation date with `<base_branch>@<sha7>`, and the declared scope with the `exists` and `changes` paths. The declared scope is the filter of the delta revalidation;
-- exactly the five sections of the template, in its order, nothing more and nothing less. Write the headings in `project.languages.human`. The file name and `Decided (<YYYY-MM-DD>):` stay literal.
+- exactly the five sections of the template, in its order, nothing more and nothing less. Write the headings in `project.languages.human`. The file name and the field names of each `D-n` stay literal.
 
-Number the decisions `D-1`, `D-2`, and so on, contiguous, never letters: past ten decisions, a letter no longer tells the order. The prefix separates a `D-n` from a `DT-nn`. Write each `D-n` in one of the two shapes of the template: with an agent executor (question, options, recommendation with its evidence in the code), or with `executor: human`.
+Number the decisions `D-1`, `D-2`, and so on, contiguous, never letters: past ten decisions, a letter no longer tells the order. The prefix separates a `D-n` from a `DT-nn`. Number them in the order of the gate, so the number the person sees is the number in the file: one-way decisions, facts, two-way decisions, then actions. A number is never reused or changed after the gate: a `D-n` found later takes the next one.
+
+Write each `D-n` in the shape of its kind in the template, on its `Kind:` line:
+
+- **`decision`:** a choice between paths. Options, and a recommendation with its evidence in the code.
+- **`fact`:** information only the person has, such as who else uses a contract. No options: what the agent found, and where the search stopped. Look for the answer in the code first.
+- **`action`:** work the agent cannot run, with `executor: human` (see `### Work the agent cannot run`).
+
+`In short:` and `Why it matters:` open each one, in plain words: someone who never opened the code understands what changes and what goes wrong otherwise. They summarize the options and never add to them. When they and the evidence disagree, the evidence wins and the summary is rewritten.
+
+A file written before these fields has none of them and stays valid: `executor: human` is an action, anything else is a decision, and the gate takes its text from the options and the recommendation.
 
 ### One-way and two-way decisions
 
@@ -186,35 +196,54 @@ When the whole item depends on human execution and no code is left, say so at th
 
 Stop. Do not slice, do not plan, do not write code.
 
-Each `D-n` needs its own answer, so the decision is a table, not a question widget. Print the title, then the tables, in `project.languages.human`:
+The person answers from the gate alone, without opening the file. Write it from the `In short:`, `Why it matters:` and `Way:` of each `D-n`, in `project.languages.human`:
 
-**Gate — reconciliation of <id>: do I close the decisions as recommended?** Class: deliberation. Mode: decision. Closes: human for one-way rows, human or coordinator for two-way rows.
+**Gate — reconciliation of <id>: which way do we go on what is hard to undo?** Class: deliberation. Mode: decision. Closes: human for one-way decisions, facts and actions, human or coordinator for two-way decisions.
 
 ```markdown
-| | |
-|---|---|
-| File | `<directory>/reconciliation.md` |
-| Base | `<base_branch>@<sha7>` |
-| Divergences | <n> |
-| Already delivered | <n> of <n> slices, <n> left |
-| Not sized / code not mentioned | <n> / <n, or empty by construction: no source code> |
-| Size signal | <fired, n rows / not fired> |
+**<The work, in plain words>: which way do we go on <n> decisions that are hard to undo?**
 
-| Decision | Recommendation | Way | Executor |
-|---|---|---|---|
-| D-1 | <one line> | one-way: <the cost> | agent |
-| D-2 | <one line> | one-way: <the cost> | human, <environment> |
-| D-3, D-4 | <one line each, separated by ";"> | two-way | agent |
-| All two-way | Approve as recommended: closes the two-way agent decisions only | — | — |
+<Two or three sentences: the intent was compared with the code and nothing was implemented yet; what is already delivered; what the intent did not foresee, and its cost in tasks and PRs.>
+
+**For you to decide**
+
+**1. <question>**
+- **I recommend:** <the path, and what it gives>
+- **Alternatives:** <each one, with its consequence>
+- **Going back:** <what reversing it would cost>
+- **Not verified:** <what is still a guess; leave the line out when there is none>
+
+**For you to confirm**
+
+**2. <question>** <what I found, and where the search stopped>
+
+**Easy to change later. Can I go on like this?**
+
+**3.** <what will be done, in one line>
+**4.** <what will be done, in one line>
+
+**For you to do, <before or after> <which PR>**
+
+**5. <action>** <where; whether it can be undone, and how; how to check it worked>. Do you take it, and when?
+
+**To go deeper:** `<directory>/reconciliation.md`, compared with `<base_branch>@<sha7>`. Items 1 to 5 are D-1 to D-5.
 ```
 
-Below the tables, add one note per claim that is `NOT VERIFIED`, and one note when the item is only human execution. When the intent touches persisted data, add the note `Existing data: <state, and how it was learned / NOT VERIFIED>`. When Step 1 found uncommitted changes in scope, add the note `Working tree: <n> uncommitted paths in scope, ignored: <paths>`. Prefix a note with `⚠` only when it blocks the merge. With no source code at the stamp, no note calls the empty direction suspect.
+The number of an item is the number of its `D-n`. Leave out a group with no item. The title asks what the open items ask: with no one-way decision, it asks for the facts, the go-ahead or the action, and with no `D-n` at all, whether the reconciled intent stands. No technical name appears without what it means, and no `D-n` outside the last line.
 
-Each one-way `D-n` is a row of its own, and only its own answer closes it: the quick-exit row never does, so an irreversible decision never hides in a group. The two-way `D-n` share one row, and the person may answer them together or one by one. "Approve as recommended" closes the two-way recommendations only. It authorizes nobody to run anything. For each `D-n` with a human executor, the human says whether they will run it, when, and in which environment. Until they say so, the state is pending, and it stays pending in the plan and in the PR description.
+Below the last group, add a note only when it applies: a claim that is `NOT VERIFIED` and belongs to no item; the size signal, when it fired, with its number of rows; an item that is only human execution; an empty weak direction, as suspect. With no source code at the stamp, that direction is empty by construction: the opening says there is no code yet, and no note calls it suspect. When the intent touches persisted data, add `Existing data: <state, and how it was learned / NOT VERIFIED>`. When Step 1 found uncommitted changes in scope, add `Working tree: <n> uncommitted paths in scope, ignored: <paths>`. Prefix a note with `⚠` only when it blocks the merge.
 
-Proceed only on an explicit answer. Record it in the file under each `D-n`, as `Decided (<YYYY-MM-DD>): <answer>. By: <author>.`, with the author as `## Gate anatomy` in the AGENTS.md block writes it: `By: human, <name>.` for the person's answer, `By: agent, coordinator, <model>.` for a two-way decision closed in a continuous run. Never write the person as the author of an answer the agent chose.
+### Taking the answer
 
-Called by `breakdown` or `implement`, this skill follows the execution mode of their run, as `## Execution mode` in the AGENTS.md block says (template: `${CLAUDE_PLUGIN_ROOT}/templates/agents-md-block.md`). In a continuous run, a reconciliation with no `D-n` counts as a confirmation, and its line goes to `<directory>/rulings.md`. So does a reconciliation whose open `D-n` are all two-way with an agent executor: the coordinator closes each one as recommended, with itself as the author, and writes one line per `D-n` to `<directory>/rulings.md`. Any open one-way `D-n` with an agent executor stops the run at this gate. One with a human executor stays pending until the human says, as above, and does not stop the run. This holds for a project whose AGENTS.md block predates the section too. Called on its own, it asks no mode, and both of its gates stop.
+- **With the structured question tool,** ask through it, at most 4 questions per form, in the order of the numbers. A decision is one question: its options carry their consequence, the recommended one first, and the question says what going back costs and what is not verified. A fact is one question, and so is each action. The two-way items are one question together, to go on as listed or to change one. The text above the form keeps the opening, the two-way list, the details of each action and the last line, and does not repeat what the form asks.
+- **Without it,** end the turn with the gate. The person answers by number, as in "1 yes, 2 nobody else uses it, 3 and 4 go".
+- **An answer closes the items it names, or the only item on screen.** Each one-way decision needs that, so an irreversible decision never hides in a group. A bare "ok" or "as recommended" to the whole gate closes the two-way decisions only. Then show once more only what is still open, and say why each needs its own answer: in the form, or one item at a time without it.
+- **A fact closes with the information.** Approval is not an answer to it. "I don't know" is: record it, keep the claim `NOT VERIFIED`, and ask how to go on without the fact.
+- **An action authorizes nobody to run anything.** The human says whether they will run it, when, and in which environment. Until they say so, the state is pending, and it stays pending in the plan and in the PR description.
+
+Proceed only on an explicit answer. Record it in the file under each `D-n`, as `Decided (<YYYY-MM-DD>): <answer>. By: <author>.`, with the author as `## Gate anatomy` in the AGENTS.md block writes it: `By: human, <name>.` for the person's answer, `By: agent, coordinator, <model>.` for a two-way decision closed in a continuous run. Never write the person as the author of an answer the agent chose, nor as having closed what their answer did not cover. Then say in one line what was recorded, item by item, so a wrong reading is caught now.
+
+Called by `breakdown` or `implement`, this skill follows the execution mode of their run, as `## Execution mode` in the AGENTS.md block says (template: `${CLAUDE_PLUGIN_ROOT}/templates/agents-md-block.md`). In a continuous run, a reconciliation with no `D-n` counts as a confirmation, and its line goes to `<directory>/rulings.md`. So does a reconciliation whose open `D-n` are all two-way decisions with an agent executor: the coordinator closes each one as recommended, with itself as the author, and writes one line per `D-n` to `<directory>/rulings.md`. Any open one-way `D-n` with an agent executor stops the run at this gate, and so does an open fact. An action stays pending until the human says, as above, and does not stop the run. This holds for a project whose AGENTS.md block predates the section too. Called on its own, it asks no mode, and both of its gates stop.
 
 A subagent never asks the human. When this skill runs inside a subagent, it writes the file, returns the gate text and the file path as its result, and ends. The session that dispatched it raises the gate, and records each answer in the file as `Decided (<YYYY-MM-DD>): <answer>. By: <author>.`
 
@@ -237,26 +266,13 @@ The range ends at the base branch, never at `HEAD`. Run from a feature branch, `
 
 When the log is not empty, append the revalidation block of `${CLAUDE_PLUGIN_ROOT}/templates/reconciliation.md` below the five sections. Never rewrite the five sections.
 
-Closed decisions do not reopen unless the delta contradicts them. When a commit contradicts a closed `D-n`, stop and raise a deliberation gate again. Print the title, then the tables, in `project.languages.human`:
+Closed decisions do not reopen unless the delta contradicts them. When a commit contradicts a closed `D-n`, stop and raise a deliberation gate again:
 
 **Gate — revalidation of <id>: do the contradicted decisions still hold after <sha7>?** Class: deliberation. Mode: decision. Closes: human.
 
-```markdown
-| | |
-|---|---|
-| Source | <`<directory>/reconciliation.md` / `## Reconciliation` of <id>> |
-| Stamp | `<base_branch>@<sha7 of the reconciliation>` |
-| Revalidated at | `<base_branch>@<sha7>` |
-| Commits in scope | <n> |
-| Contradicted decisions | <n> of <n> closed |
+Lay it out as in Step 5, with only the contradicted decisions. The opening says how many commits landed in scope and how many of the closed decisions they contradict. Each item keeps its number and says what was decided, what the commit changed, whether you recommend keeping or reopening it, and what going back costs. The last line names the source, `<directory>/reconciliation.md` or the `## Reconciliation` of <id>, both stamps, and each contradicting commit.
 
-| Decision | Contradicting commit | Recommendation | Way |
-|---|---|---|---|
-| D-n | `<sha7>` | <keep / reopen, in one line> | <one-way or two-way> |
-| All | Keep every decision as closed | — |
-```
-
-Proceed only on an explicit answer to each row.
+Take the answer as in Step 5. Here every item needs its own, two-way ones included: it was already closed, and the code under it moved.
 
 There is one reading of the intent, stamped with a sha, and one revalidation rule, a `git log`. That is what keeps two people from reconciling the same intent two ways.
 

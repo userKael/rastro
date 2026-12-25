@@ -47,7 +47,7 @@ This skill is the preprocessor of PR creation. In a run that stops at every gate
 
 ## Step 0 — Traceability context
 
-Collect and print these fields before anything else:
+Collect these fields before anything else:
 
 | Field | Source | Required |
 |---|---|---|
@@ -65,7 +65,7 @@ With `tracker: none`, the item is `<workspace>/<slug>/item.md`. With `tracker: l
 
 Once the item and its parent are read, read the execution mode, as `## Execution mode` in the AGENTS.md block says (template: `${CLAUDE_PLUGIN_ROOT}/templates/agents-md-block.md`). For a project whose AGENTS.md block predates the section, the top item is the parent, or the item itself when it has no parent. For a flat graph use the publication id.
 
-The branch is pushed when `git ls-remote --heads origin <branch>` prints it. A PR is open when the human, or an earlier run of this skill, gives its URL. When that is not known, the gate below asks. When the branch is pushed and the PR URL is not known, the gate needs the person's input and stops even in a continuous run.
+The branch is pushed when `git ls-remote --heads origin <branch>` prints it. A PR is open when the human, or an earlier run of this skill, gives its URL. When that is not known, the gate below asks for it. When the branch is pushed and the PR URL is not known, the gate needs the person's input and stops even in a continuous run.
 
 Refresh readiness and target using `implement` § Resolve readiness and target. Record the actual target of an open PR. If its prerequisite moved, merged or closed, re-evaluate it. For a changed target or head, show the diff and ancestry against the intended target and resolve drift before Step 1. In particular, a squash merge may require cleaning the branch comparison before retargeting. Do not rewrite an open PR's history. Take any target or scope change to a decision gate. Use the code-host adapter to retarget when supported, otherwise request the manual retarget or an approved replacement. Verify the actual target and run scope, commit and final verification against it before handoff. If the necessary evidence or a clean comparison is unavailable, pause the delivery.
 
@@ -74,20 +74,22 @@ Refresh readiness and target using `implement` § Resolve readiness and target. 
 - The Context section of the PR carries only links that outlive the workspace: the item, and the design doc with its version and date.
 - When the parent declared in the design doc differs from the item's real parent, record the divergence in the PR description. Do not propagate it.
 
-**Gate — traceability of <id>: is this the right context?** Class: fork. Mode: confirmation. Closes: human or coordinator. State:
+**Context check.** Compare the fields with each other. When every required field was read and they agree, go on without asking, and print one line: `Context: <title> (<id>), <n> tasks, into <effective target>, <branch state>.` When stacked, the line also names the prerequisite slice and its PR.
+
+Raise the gate below only when the answer is the person's to give:
+
+- a required field is missing and none of the stops above covers it;
+- two sources disagree: the plan or the reconciliation belongs to another item, the design doc of the item is not the frozen one, or the branch carries the id of another item;
+- the branch is pushed and the PR URL is not known.
+
+**Gate — context of <id>: <the question the missing or divergent field raises>?** Class: fork. Mode: decision. Closes: human. State:
 
 | Field | Value |
 |---|---|
 | Item | <id> — <title> |
-| Parent item | <id> — <title>, or none |
-| Design doc | <link>, version <v>, <date>, or none |
-| Plan | `<workspace>/<id>/plan.md`, <n> tasks |
-| Reconciliation | <where it was read>, or none |
-| Branch state | <Not pushed, Pushed, no PR, or Pushed with a PR open> |
+| <missing or divergent field> | <each value, with where it came from> |
 
-Add a row showing the effective target. When stacked, add one note with the declared prerequisite slice, linked PR and target branch.
-
-Then ask with the structured question tool, recommended option first: confirm, or correct a field. Without that tool, end the turn with the question.
+Then ask with the structured question tool: one option per value found, or give the missing one. Without that tool, end the turn with the question.
 
 ## Step 1 — Scope hygiene
 

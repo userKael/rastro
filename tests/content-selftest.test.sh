@@ -248,7 +248,7 @@ test_skills_gate_modes() {
   append "$r" skills/alpha/SKILL.md "$title Class: fork. Mode: confirmation. Closes: human or coordinator. State:"
   expect_pass "gate with class, mode and closer" skills "$r"
   r=$(fresh)
-  append "$r" skills/alpha/SKILL.md "$title Class: deliberation. Mode: decision. Closes: human for one-way rows, human or coordinator for two-way rows."
+  append "$r" skills/alpha/SKILL.md "$title Class: deliberation. Mode: decision. Closes: human for one-way decisions, facts and actions, human or coordinator for two-way decisions."
   expect_pass "deliberation gate closed per row" skills "$r"
   r=$(fresh)
   append "$r" skills/alpha/SKILL.md "$title Class: fork. Mode: confirmation. State:"
@@ -487,6 +487,44 @@ test_skills_config_key_lookalikes() {
   append "$r" skills/alpha/SKILL.md 'Not an extension: `verify.mdx` and `verify.shell`.'
   expect_fail "other last segments are still keys" skills "$r" "key: verify.mdx" "key: verify.shell"
 }
+test_skills_reconcile_gate_is_for_people() {
+  local r f=skills/reconcile/SKILL.md
+  reconcile_gate() {
+    local d
+    d=$(fresh) || return 1
+    mkdir -p "$d/skills/reconcile"
+    sed 's/^name: alpha/name: reconcile/' "$d/skills/alpha/SKILL.md" >"$d/$f"
+    cp "$d/tests/anchors/alpha.txt" "$d/tests/anchors/reconcile.txt"
+    cat >>"$d/$f" <<'GATE'
+
+**Gate — reconciliation of <id>: which way?** Class: deliberation. Mode: decision. Closes: human.
+
+```markdown
+**For you to decide**
+- **I recommend:** <path>
+- **Alternatives:** <paths>
+- **Going back:** <cost>
+- **Not verified:** <guess>
+**For you to confirm**
+**Easy to change later. Can I go on like this?**
+**For you to do, before the merge**
+**To go deeper:** `reconciliation.md`. Items 1 to 5 are D-1 to D-5.
+```
+GATE
+    printf '%s\n' "$d"
+  }
+  r=$(reconcile_gate)
+  expect_pass "gate template for people" skills "$r"
+  r=$(reconcile_gate)
+  edit "$r" $f 's/^- \*\*I recommend:\*\* <path>/- **I recommend:** <path> (D-1)/'
+  expect_fail "identifier in the body of the gate" skills "$r" "shows an identifier or metadata before its last line"
+  r=$(reconcile_gate)
+  edit "$r" $f 's/^\*\*For you to confirm\*\*/**For you to confirm** Way: one-way/'
+  expect_fail "metadata in the body of the gate" skills "$r" "shows an identifier or metadata before its last line"
+  r=$(reconcile_gate)
+  edit "$r" $f '/^- \*\*Going back:/d'
+  expect_fail "gate without the cost of going back" skills "$r" "part: - **Going back:**"
+}
 test_required_skills() {
   local r c
   r=$(fresh)
@@ -563,6 +601,7 @@ test_skills_unbraced_variable
 test_skills_bare_path_boundary
 test_skills_bare_paths_in_fences
 test_skills_config_key_lookalikes
+test_skills_reconcile_gate_is_for_people
 test_required_skills
 test_required_markers
 finish
