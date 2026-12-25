@@ -8,6 +8,7 @@
 - Behavior change: `deliver` no longer asks whether the context is right. It checks the fields itself, prints one line and goes on. It asks only when a field is missing, two sources disagree, or the branch is pushed and its PR is not known.
 - The class, mode and closer of a gate are for the agents and are no longer printed to the person.
 - An identifier never stands alone: its first mention carries its meaning.
+- The real verification of a task says what it must show, by what the task changes: `data` runs over data from before the change, a `bug` fails before the fix and passes after it, a `contract` handles a real sample from the other side, `background` work runs on the real piece and its effect is read where it lands. A command that passed without showing that is `NOT VERIFIED`.
 - Installed projects get the new AGENTS.md block when `setup` runs again.
 
 ## 0.4.0

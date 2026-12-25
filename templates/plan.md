@@ -76,10 +76,11 @@ Written before the steps. A person writes them, or the planning step writes them
 
 The run with the real pieces that proves this task in use, besides its tests: the real binary, database, build, screen or CLI call, never a double. Task 1 is the thin path: the simplest behavior of the item, end to end through every layer it crosses. A task that changes nothing that runs writes `none` and the reason.
 
+- **Changes:** <one or more of `data`, `bug`, `contract`, `background`, `behavior`>, from the table in `implement`, which says what the run must show for each
 - **Run:** `<the command, or the steps on the screen>`
 - **Proves:** <the output or the state that shows the behavior works>
 - **Needs:** <entries of `verify.requires`, or none>
-- **Result:** <filled after the run: on `<sha7>`, an excerpt of the output; or NOT VERIFIED: why, and who runs what>
+- **Result:** <filled after the run, one per kind of change: on `<sha7>`, an excerpt of the output, and for a `bug` also the failing output from before the fix; or NOT VERIFIED: why, and who runs what>
 
 ### Steps
 

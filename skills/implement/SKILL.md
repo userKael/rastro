@@ -226,6 +226,17 @@ The invariants role feeds the scenarios. Each task also keeps its **Files** bloc
 Tests prove what they assert, with the doubles they use. A fake binary, a mock or a test skipped for a missing tool keeps the suite green while real use breaks. So every code task carries `### Real verification` after its scenarios, in the shape of the plan template: what runs with the real pieces (the real binary, database, build, screen or CLI call), the output or state that proves the behavior, the entries of `verify.requires` it needs, and its result once run. The plan gate reviews it with the scenarios.
 
 - Task 1 is the thin path: the simplest behavior of the item, end to end through every layer the item crosses, proved by its real verification. The tasks after it add rules to a path that already runs.
+- What the run must show depends on what the task changes. A task that matches more than one row shows each, and names them on its **Changes** line:
+
+| The task changes | The run must show |
+|---|---|
+| `data`: a schema, a migration, or the shape of what is stored | It ran over data written before the change, in each shape the reconciliation found, and that data still reads right. An empty database proves nothing here. Use a local or disposable copy, never a shared database |
+| `bug`: something that was wrong | The same run fails on the code before the fix and passes after it. Keep both outputs |
+| `contract`: what another system sends or reads | It handled a real sample from the other side, with where the sample came from. A sample written for this change is a guess. Leave out secrets and personal data |
+| `background`: a queue, a job, a schedule, a webhook, a deploy script | The real piece ran it, and the effect was read where it lands. A message accepted is not a message handled |
+| `behavior`: anything else that runs | It worked through the entry point people or callers use |
+
+- A command that passed without showing what its row asks is `NOT VERIFIED` for that row, with who can show it.
 - A task that changes nothing that runs, such as prose or configuration no command reads, writes `none` with the reason. "The tests cover it" is not a reason.
 - When the real pieces are out of the agent's reach, such as credentials it must not type, a paid provider or a screen behind a login, the task still declares the run, and its result is `NOT VERIFIED` with who runs what. That is settled at the plan gate, never discovered at the handoff.
 
@@ -311,7 +322,7 @@ Once approved, the tasks fill the skeleton in plan order. A task's scenarios are
 
 Run the tasks one at a time, in plan order:
 
-1. Read the task's scenarios. No scenarios: back to the plan gate.
+1. Read the task's scenarios. No scenarios: back to the plan gate. For a `bug`, run the real verification now, before the fix, and keep the failing output. When it does not fail, the cause is not the one in the plan: stop and say so.
 2. Write the failing test for one scenario, run it, and see it fail for the expected reason.
 3. Implement the smallest change that makes it pass, and run it again.
 4. Repeat for each scenario of the task.
@@ -449,7 +460,7 @@ The review of each task sees that task's diff. The defects that reach the PR liv
 
 - **Input:** `git diff <target>...HEAD`, with the target resolved in Stage 1; the `## Global Constraints` block; the reconciliation, which is the Spec; the acceptance criteria of the item; and the result of each real verification.
 - **Reviewer:** a subagent with a fresh context when the harness can delegate, on the model of the `deep` tier in `.rastro/CALIBRATION.md`, or the session's own model when there is no mapping. Without delegation, this session reviews the diff as a whole, and the record says `same session`.
-- **What it looks for:** where the tasks meet, acceptance criteria no task covers, scope beyond the item, a real verification declared and not run, and the rules by ID of the Global Constraints across the whole diff.
+- **What it looks for:** where the tasks meet, acceptance criteria no task covers, scope beyond the item, a real verification declared and not run, or whose output does not show what its row in `### Real verification in each task` asks, and the rules by ID of the Global Constraints across the whole diff.
 - **Findings:** each one carries the `file:line` that shows it. A finding without one goes back to the reviewer, never into a fix.
 - **Outcome:** fix the findings in one wave of commits that follow `### Branch and commits`, then run `### Verification before any claim of done` again, so the handoff numbers come from the final revision. A finding left unfixed becomes a `Ruling:` line in `rulings.md`, with where it went. A finding that breaks a premise written in the design doc, a `DT-nn` or a closed `D-n` raises the discovered-constraint gate instead.
 

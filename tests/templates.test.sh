@@ -197,7 +197,7 @@ test_plan() {
     '**Rollback:**' '### Golden paths this item creates or evolves' \
     'verified by <review | the command>' \
     '**Footprint:**' '**Tier:**' '**Actual:**' \
-    '### Real verification' 'Task 1 is the thin path' '**Run:**' '**Proves:**' '**Needs:**' '**Result:**' \
+    '### Real verification' 'Task 1 is the thin path' '**Changes:**' '`data`, `bug`, `contract`, `background`, `behavior`' '**Run:**' '**Proves:**' '**Needs:**' '**Result:**' \
     'NOT VERIFIED' 'Run the real verification' '## Whole-branch review' '**Reviewer:**' '**Reviewed:**' \
     '| Finding | Evidence | Outcome |'
 }
